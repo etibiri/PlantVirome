@@ -76,6 +76,7 @@ def run_qc(cfg: Config, sampledir: Path, reads: list[Path] | None, threads: int,
     trimmed.unlink(missing_ok=True)
     stats = {"raw": length_stats(read_lengths(raw)), "filtered": length_stats(read_lengths(clean))}
     (out / "stats.json").write_text(json.dumps(stats, indent=2))
-    raw.unlink()
+    if not (cfg.assemble.method == "flye" and cfg.assemble.flye_reads == "raw"):
+        raw.unlink()
     event("qc stats", sample=sampledir.name, **stats["filtered"])
     mark_done(out)

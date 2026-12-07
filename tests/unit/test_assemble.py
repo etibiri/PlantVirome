@@ -103,6 +103,28 @@ def test_flye_min_coverage_drops_shallow_contigs(tmp_path):
     assert read_fasta(tmp_path / "s1" / "assemble" / "contigs.fasta") == {}
 
 
+def test_flye_reads_raw_requires_qc_raw_file(tmp_path):
+    from plantvirome.runner import ToolError
+    from plantvirome.steps.assemble import flye_contigs
+    cfg = Config.model_validate({"assemble": {"method": "flye", "flye_reads": "raw"}})
+    (tmp_path / "s1" / "qc").mkdir(parents=True)
+    with pytest.raises(ToolError, match="raw.fastq.gz"):
+        flye_contigs(cfg, tmp_path / "s1", tmp_path, 1)
+
+
+@pytest.mark.skipif(not all(shutil.which(t) for t in ("flye", "TideHunter")), reason="flye/TideHunter missing")
+def test_flye_reads_raw_uses_qc_raw_fastq(tmp_path):
+    rng = random.Random(5)
+    reads, _ = simulate([rand_seq(rng, 2700)], n_reads=150, host_frac=0, chimera_frac=0, copies=(3, 8))
+    qc = tmp_path / "s1" / "qc"
+    qc.mkdir(parents=True)
+    write_fastq(qc / "raw.fastq.gz", reads)          # no hostdeplete/ or reads.qc: only raw is read
+    cfg = Config.model_validate({"assemble": {"method": "flye", "flye_reads": "raw"}})
+    run_assemble(cfg, tmp_path / "s1", 2)
+    contigs = read_fasta(tmp_path / "s1" / "assemble" / "contigs.fasta")
+    assert [len(s) for s in contigs.values()] == pytest.approx([2700], abs=30)
+
+
 def _edits(tmp_path, truth, seq):
     """Edit distance of `seq` (any rotation) to the circular `truth`, via minimap2 NM."""
     import subprocess

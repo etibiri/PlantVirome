@@ -39,7 +39,7 @@ from pathlib import Path
 
 from ..config import Assemble, Config
 from ..logging import event
-from ..runner import mark_done, run, step_done
+from ..runner import ToolError, mark_done, run, step_done
 from .rca import parse_tidehunter
 
 CS = re.compile(r":(\d+)|\*([a-z])([a-z])|\+([a-z]+)|-([a-z]+)")
@@ -176,8 +176,10 @@ def collapse_multimers(contigs: dict[str, str], cfg: Config, threads: int,
 def flye_contigs(cfg: Config, sampledir: Path, out: Path, threads: int) -> list[tuple[str, float, bool, float]]:
     """(sequence, coverage, circular, copies) per contig, longest first."""
     a = cfg.assemble
-    src = sampledir / ("hostdeplete" if a.flye_reads == "nonhost" else "qc") / \
-        ("reads.nonhost.fastq.gz" if a.flye_reads == "nonhost" else "reads.qc.fastq.gz")
+    src = sampledir / {"nonhost": "hostdeplete/reads.nonhost.fastq.gz", "qc": "qc/reads.qc.fastq.gz",
+                       "raw": "qc/raw.fastq.gz"}[a.flye_reads]
+    if not src.exists():
+        raise ToolError(f"{src} not found; for flye_reads: raw, run the qc step with this setting")
     sub = out / "flye_input.fastq.gz"
     total, kept = subsample_fastq(src, sub, a.flye_max_bases, a.flye_seed)
     event("flye input", sample=sampledir.name, bases_total=total, bases_used=kept)

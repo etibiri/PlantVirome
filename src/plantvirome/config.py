@@ -54,7 +54,7 @@ class Assemble(_Strict):
     # flye: de novo assembly of the raw reads with Flye --meta (see steps/assemble.py).
     method: Literal["units", "flye"] = "units"
     flye_mode: str = "nano-hq"            # flye --<flye_mode>
-    flye_reads: Literal["nonhost", "qc"] = "nonhost"   # host-depleted reads, or all QC'd reads
+    flye_reads: Literal["nonhost", "qc", "raw"] = "nonhost"   # host-depleted, all QC'd, or raw (unfiltered, untrimmed; kept by qc)
     # Random subsample of the reads to about this many bases before Flye (None = use all).
     # Concatemers are highly redundant; deep input makes Flye very slow and memory hungry.
     flye_max_bases: int | None = 20_000_000

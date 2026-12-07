@@ -27,3 +27,18 @@ def test_qc_end_to_end(tmp_path):
     stats = json.loads((tmp_path / "s1" / "qc" / "stats.json").read_text())
     assert 0 < stats["filtered"]["reads"] <= stats["raw"]["reads"]
     assert (tmp_path / "s1" / "qc" / ".done").exists()
+
+
+@pytest.mark.needs_tools
+@pytest.mark.skipif(shutil.which("chopper") is None, reason="chopper not on PATH")
+@pytest.mark.parametrize("assemble,kept", [({"method": "flye", "flye_reads": "raw"}, True),
+                                           ({"method": "flye"}, False)])
+def test_qc_keeps_raw_only_for_flye_raw(tmp_path, assemble, kept):
+    rng = random.Random(0)
+    reads, _ = simulate([rand_seq(rng, 2700)], n_reads=50)
+    (tmp_path / "s1" / "input").mkdir(parents=True)
+    write_fastq(tmp_path / "s1" / "input" / "a.fastq.gz", reads)
+    cfg = Config.model_validate({"qc": {"min_length": 1000, "min_quality": 10, "trim_adapters": False},
+                                 "assemble": assemble})
+    run_qc(cfg, tmp_path / "s1", None, 2)
+    assert (tmp_path / "s1" / "qc" / "raw.fastq.gz").exists() is kept
