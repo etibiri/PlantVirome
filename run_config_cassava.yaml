@@ -29,7 +29,7 @@ genbank:
   origin_max_mismatch: 1      # tolerate one consensus error in the motif
   orient_by_reference: true   # orient on the best reference strand; the motif then places the origin
   protein_refs: /home/etibiri/Documents/2026/cassava/db/begomovirus/refs.faa
-  checkv_db: /home/etibiri/Documents/2025/Tapily/checkv-db-v1.5
+  checkv_db: /home/etibiri/genome/checkv-db-v1.5
   metadata: {host: Manihot esculenta}
 diversity:
   exclude_unclassified: true   # leave out contigs with no protein tier and no species call

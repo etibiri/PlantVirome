@@ -413,7 +413,7 @@ re-run** for this README; they are read from its output (`results_final/final/`)
 * All 96 samples completed `qc` to `genbank`. 1,985 contigs: 193 `submit`, 714 `review`, 1,078 `reject`
   (reasons given most often: `too_short` 1,000, `no_reference_genome_match` 826, `taxonomy_weak_or_missing` 804,
   `organism_unresolved` 787, `low_depth` 551; a contig can have several).
-* 73 of the 94 non-blank samples have at least one `submit` contig. The 193 `submit` contigs are all circular,
+* 71 of the 94 non-blank samples have at least one `submit` contig, and so do both blanks (barcode48 and barcode96: 2 contigs each, depth about 100x to 180x against thousands in the samples, so most likely crosstalk between barcodes; they are not removed by the pipeline). The 193 `submit` contigs (189 outside the blanks) are all circular,
   median length 2,745 bp. Species given: *Begomovirus manihotis* 135 (ACMV), East African cassava mosaic Cameroon
   virus 34, *Begomovirus manihotisburkinafasoense* 24. By component call: 94 `known_species`, 99 `other_component`
   (DNA-B-like contigs matched to the nearest component reference).
@@ -422,6 +422,7 @@ re-run** for this README; they are read from its output (`results_final/final/`)
   or above, 304 at 0.99 or above. This table was produced by a separate script and its identity is not a
   consensus-accuracy measure (Sanger contigs may be partial and the aligned length is not reported there), so
   it shows that the Nanopore contigs match the Sanger sequences, not how many errors they carry.
+* Re-run with the current code (December 2026, `results_cassava/`, same config, Medaka polishing): the same 1,985 contigs (1,984 with the same name) and 190 `submit` (against 193), 710 `review`, 1,085 `reject`; 71 non-blank samples with a `submit` contig, as before. 38 of the 1,984 shared contigs changed status, nearly all of them low-depth contigs of 1 to 1.6 kb moving between `reject` and `review`; among the `submit` contigs, 4 went to `review` (3 now flagged for chimeric reads or a truncated AV1 gene, barcode85_c79 is shorter), 1 to `reject` (barcode27_c19, now 825 bp instead of 2,781 bp) and 2 came from `review`. Only 1,103 of the 1,984 shared contigs have exactly the same sequence (the others differ slightly after polishing; not investigated). Order matters: `genbank` needs the cohort `diversity` table for the blank-contamination flag, so it must run after `diversity` (a first pass without it gave 251 `submit`, 63 of which were contigs the flag would hold for review).
 * Not examined here: false negatives (viruses present but not assembled), the blanks' content, and the
   `review` contigs.
 
