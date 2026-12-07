@@ -397,6 +397,34 @@ Badnaviruses are about 7 kb dsDNA genomes; the pipeline assumes RCA concatemers,
 Reproduce: `bash scripts/download_real_data.sh` fetches the SRA runs once they are public (until then the
 download fails with "object has not been published").
 
+### Cassava (*Manihot esculenta*) samples: 96 barcodes, begomoviruses
+
+Second real dataset: cassava RCA-MinION, two flowcells (FBE51130: barcode01 to 48, FBE53174: barcode49 to 96),
+dorado SUP r10.4.1 e8.2 400bps v5.2.0; barcode48 and barcode96 are blanks. The raw reads (96 files,
+12 GB) are not shipped; the sample sheet is `Selection_de_96_echantillons_test_MinION_08_09_2026_Revise_barcode_V6.xlsx`
+(not shipped). Config: `run_config_cassava.yaml` (cassava nuclear assembly GCA_001659605.2 plus chloroplast
+NC_010433.1, begomovirus references and satellite references, `species_threshold` 0.91, `min_length` 1000 for
+GenBank because phi29 artefacts in this run are 300 to 400 nt, 2 polishing rounds with Medaka
+`r1041_e82_400bps_sup_v5.2.0`, blanks used by `diversity`).
+
+These results come from an earlier run (October 2026, before the `flye_reads: raw` option) that was **not
+re-run** for this README; they are read from its output (`results_final/final/`).
+
+* All 96 samples completed `qc` to `genbank`. 1,985 contigs: 193 `submit`, 714 `review`, 1,078 `reject`
+  (reasons given most often: `too_short` 1,000, `no_reference_genome_match` 826, `taxonomy_weak_or_missing` 804,
+  `organism_unresolved` 787, `low_depth` 551; a contig can have several).
+* 73 of the 94 non-blank samples have at least one `submit` contig. The 193 `submit` contigs are all circular,
+  median length 2,745 bp. Species given: *Begomovirus manihotis* 135 (ACMV), East African cassava mosaic Cameroon
+  virus 34, *Begomovirus manihotisburkinafasoense* 24. By component call: 94 `known_species`, 99 `other_component`
+  (DNA-B-like contigs matched to the nearest component reference).
+* Sanger check (`results_final/sanger_vs_nanopore.tsv`): 1,081 Sanger contigs (the files are named
+  WAVE177F/WAVE569R; I did not check how they map to barcodes) were compared with the best Nanopore contig; median identity 0.981, 597 at 0.98
+  or above, 304 at 0.99 or above. This table was produced by a separate script and its identity is not a
+  consensus-accuracy measure (Sanger contigs may be partial and the aligned length is not reported there), so
+  it shows that the Nanopore contigs match the Sanger sequences, not how many errors they carry.
+* Not examined here: false negatives (viruses present but not assembled), the blanks' content, and the
+  `review` contigs.
+
 ## Tests
 
 ```bash
