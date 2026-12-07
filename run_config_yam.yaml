@@ -1,0 +1,26 @@
+# Yam (Dioscorea cayenensis subsp. rotundata) RCA-Nanopore virome, 20 barcodes.
+# Basecalled with dorado SUP r10.4.1 e8.2 400bps v4.1.0.
+threads: 8
+host:
+  name: Dioscorea cayenensis subsp. rotundata
+  references:
+    - genome/yam/GCF_009730915.1_TDr96_F1_v2_genomic.fna.gz
+    - db/dioscorea_chloroplast.fa             # NC_024170.1
+  variety_references:
+    - db/dioscorea_chloroplast.fa
+databases:
+  viral_protein: db/refseq_viral/viral_protein.dmnd
+  taxdump: db/refseq_viral/taxdump
+qc:
+  min_length: 500
+  trim_adapters: false
+rca:
+  max_period: 20000
+species:
+  reference: db/badnavirus/refs.fasta
+  taxon: Badnavirus
+  species_threshold: 0.80   # ICTV badnavirus criterion is <80 % identity in the RT-RNase H region, not whole genome: indicative only
+genbank:
+  metadata: {host: Dioscorea cayenensis subsp. rotundata}
+diversity:
+  exclude_unclassified: true

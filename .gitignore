@@ -8,3 +8,7 @@ results*/
 20*_*_*/
 *.sif
 *.tar
+data/
+genome/
+build/
+graphify-out/
