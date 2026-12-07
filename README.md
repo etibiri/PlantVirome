@@ -118,7 +118,7 @@ Unknown keys are rejected. Validate with `plantvirome validate-config my.yaml`.
 | `qc` | `min_length` 200, `max_length` none, `min_quality` 10, `trim_adapters` true |
 | `hostdeplete` | `min_query_cov` 0.5, `min_identity` 0.8 |
 | `rca` | `min_copies` 2, `min_period` 300, `max_period` 20000, `min_read_cover` 0.8 |
-| `assemble` | `method` units/flye, `flye_mode` nano-hq, `flye_reads` nonhost/qc/raw, `flye_max_bases` 20000000, `flye_collapse_multimers` true, `flye_min_coverage` 15; units method: `min_identity` 0.85, `min_cover` 0.9, `min_cluster_units` 3, `min_units` 20, `circ_min_support` 3; polishing: `polish_rounds` 2 (0 = off), `polish_medaka_model` null, `polish_max_bases` 50000000 |
+| `assemble` | `method` units/flye, `flye_mode` nano-hq, `flye_reads` nonhost/qc/raw/viral, `flye_viral_evalue` 1e-5, `flye_max_bases` 20000000, `flye_collapse_multimers` true, `flye_min_coverage` 15; units method: `min_identity` 0.85, `min_cover` 0.9, `min_cluster_units` 3, `min_units` 20, `circ_min_support` 3; polishing: `polish_rounds` 2 (0 = off), `polish_medaka_model` null, `polish_max_bases` 50000000 |
 | `classify` | `evalue` 1e-5, `sensitivity` sensitive, `top_pct` 10, `tiers` close ≥85 / related ≥60 / distant ≥35 (protein identity %) |
 | `species` | `reference` (none = step skipped), `taxon`, `species_threshold` 0.91, `strain_threshold` none (begomovirus: 0.94), `min_cover` 0.8, `borderline_margin` 0.01 |
 | `satellite` | `groups` {name: `reference`, `species_threshold`, `min_length`, `max_length`}, `min_cover` 0.8, `min_ref_cover` 0.8 |
@@ -158,7 +158,7 @@ bipartite/ssDNA genomes ~3 kb). Chimeras between near-identical genomes can look
   (`circ_support` = number of units). Strains closer than `min_identity` collapse into one
   majority consensus; samples with fewer than `min_units` clean units give an empty assembly.
 * `flye` — de novo assembly of the **raw** host-depleted reads with `Flye --meta`
-  (`flye_reads: qc` uses all QC'd reads; `flye_reads: raw` uses the unfiltered, untrimmed reads, which `qc` then keeps as `qc/raw.fastq.gz`, so set it before running `qc`). Raw concatemers make Flye assemble tandem multimers
+  (`flye_reads: qc` uses all QC'd reads; `flye_reads: raw` uses the unfiltered, untrimmed reads, which `qc` then keeps as `qc/raw.fastq.gz`, so set it before running `qc`; `flye_reads: viral` runs DIAMOND blastx on the QC'd reads against `databases.viral_protein` (evalue `flye_viral_evalue`) and assembles only the reads with a hit, host-labelled ones included, before the `flye_max_bases` subsampling). Raw concatemers make Flye assemble tandem multimers
   (a 2.7 kb genome comes out as a 13.5 kb "circular" contig), so such contigs are collapsed to
   one genome copy with TideHunter (`flye_collapse_multimers`; `circ_support` = copies found).
   It is slow on deep, redundant data (about 1.5 min for 4 Mb, 4 threads), so reads are randomly
@@ -425,6 +425,32 @@ re-run** for this README; they are read from its output (`results_final/final/`)
 * Re-run with the current code (December 2026, `results_cassava/`, same config, Medaka polishing): the same 1,985 contigs (1,984 with the same name) and 190 `submit` (against 193), 710 `review`, 1,085 `reject`; 71 non-blank samples with a `submit` contig, as before. 38 of the 1,984 shared contigs changed status, nearly all of them low-depth contigs of 1 to 1.6 kb moving between `reject` and `review`; among the `submit` contigs, 4 went to `review` (3 now flagged for chimeric reads or a truncated AV1 gene, barcode85_c79 is shorter), 1 to `reject` (barcode27_c19, now 825 bp instead of 2,781 bp) and 2 came from `review`. Only 1,103 of the 1,984 shared contigs have exactly the same sequence (the others differ slightly after polishing; not investigated). Order matters: `genbank` needs the cohort `diversity` table for the blank-contamination flag, so it must run after `diversity` (a first pass without it gave 251 `submit`, 63 of which were contigs the flag would hold for review).
 * Not examined here: false negatives (viruses present but not assembled), the blanks' content, and the
   `review` contigs.
+
+### Flye read sets compared: `qc`, `raw`, `viral`
+
+`assemble.method: flye` with `flye_reads` set to `qc`, `raw` and `viral` (Flye `--nano-hq --meta`, collapse of tandem
+multimers, `flye_min_coverage` 15, reads subsampled to 20 Mb) was run on 35 samples picked from the runs above:
+the 11 sweetpotato samples with a viral signal, 12 yam samples (most badnavirus reads in your lists) and 12 cassava
+samples spread from the most to the least viral. A sample counts as having a genome when a contig has the
+expected length (2.3 to 3.3 kb for begomoviruses, 6.8 to 8.2 kb for badnaviruses), is circular (Flye or tandem
+copies) and at least half of it aligns to a reference of the family (`db/begomovirus` or `db/badnavirus`).
+Nothing was polished or checked against published genomes. The scripts are not shipped.
+
+| Samples with at least one genome | `qc` | `raw` | `viral` | any of the three |
+|---|---|---|---|---|
+| Sweetpotato (11) | 2 | 2 | 1 | 4 |
+| Yam (12) | 3 | 3 | 2 | 5 |
+| Cassava (12) | 10 | 9 | 12 | 12 |
+
+* Cassava: `viral` gives a genome in all 12 samples, including barcode30 (none with `qc` or `raw`) and barcode95
+  (none with `qc`), and often a much higher coverage (barcode03 1,320x to 2,508x, barcode42 359x to 3,228x).
+* Sweetpotato and yam: `viral` loses samples that `qc` or `raw` recover (CI005, CI010, CI014; Y009, Y013, Y016) and gains
+  CI016 (24x) and Y010 (23x), both close to the coverage threshold. The reason was not investigated: reads of divergent viruses
+  missing a DIAMOND hit, or a coverage close to the threshold with a random subsample, are two untested guesses.
+* Best use from these data: `viral` for cassava; for sweetpotato and yam run `qc` or `raw` as well and keep the genomes either
+  finds (21 of 35 samples against at most 15 with one mode). Eight yam samples and seven sweetpotato samples have no genome in any mode,
+  among them Y008, whose 7.5 kb genome is found when Flye is run on the badnavirus read list alone.
+* With `viral` and `flye_min_coverage` lowered, more genomes may appear; not tested.
 
 ## Tests
 

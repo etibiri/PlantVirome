@@ -173,11 +173,37 @@ def collapse_multimers(contigs: dict[str, str], cfg: Config, threads: int,
     return out
 
 
+def viral_reads(cfg: Config, sampledir: Path, out: Path, threads: int) -> Path:
+    """Write the QC'd reads that have a DIAMOND blastx hit in databases.viral_protein."""
+    try:
+        db = cfg.databases["viral_protein"]
+    except KeyError:
+        raise ToolError("config databases.viral_protein is required for flye_reads: viral") from None
+    src = sampledir / "qc" / "reads.qc.fastq.gz"
+    hits = out / "viral_reads.tsv"
+    run(["diamond", "blastx", f"--{cfg.classify.sensitivity}", "-d", db, "-q", src, "-o", hits,
+         "--outfmt", "6", "qseqid", "-e", cfg.assemble.flye_viral_evalue, "-p", threads,
+         "--frameshift", 15, "--max-target-seqs", 1])
+    ids = {line.strip() for line in open(hits)}
+    hits.unlink()
+    dest = out / "viral_reads.fastq.gz"
+    with gzip.open(src, "rt") as fh, gzip.open(dest, "wt") as o:
+        while header := fh.readline():
+            rec = header + fh.readline() + fh.readline() + fh.readline()
+            if header[1:].split()[0] in ids:
+                o.write(rec)
+    event("flye viral reads", sample=sampledir.name, reads=len(ids))
+    return dest
+
+
 def flye_contigs(cfg: Config, sampledir: Path, out: Path, threads: int) -> list[tuple[str, float, bool, float]]:
     """(sequence, coverage, circular, copies) per contig, longest first."""
     a = cfg.assemble
-    src = sampledir / {"nonhost": "hostdeplete/reads.nonhost.fastq.gz", "qc": "qc/reads.qc.fastq.gz",
-                       "raw": "qc/raw.fastq.gz"}[a.flye_reads]
+    if a.flye_reads == "viral":
+        src = viral_reads(cfg, sampledir, out, threads)
+    else:
+        src = sampledir / {"nonhost": "hostdeplete/reads.nonhost.fastq.gz", "qc": "qc/reads.qc.fastq.gz",
+                           "raw": "qc/raw.fastq.gz"}[a.flye_reads]
     if not src.exists():
         raise ToolError(f"{src} not found; for flye_reads: raw, run the qc step with this setting")
     sub = out / "flye_input.fastq.gz"
@@ -196,6 +222,8 @@ def flye_contigs(cfg: Config, sampledir: Path, out: Path, threads: int) -> list[
         {k: (v, 0.0) for k, v in asm.items()}
     shutil.rmtree(flye)
     sub.unlink()
+    if a.flye_reads == "viral":
+        src.unlink()
     rows = [(seq, info[k][0], info[k][1] or copies >= 2, copies)
             for k, (seq, copies) in collapsed.items() if info[k][0] >= a.flye_min_coverage]
     return sorted(rows, key=lambda r: -r[1])

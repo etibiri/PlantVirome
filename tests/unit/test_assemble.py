@@ -2,7 +2,8 @@ import random
 import shutil
 
 import pytest
-from simulate import mutate, rand_seq, revcomp_seq, simulate, write_fastq
+from simulate import (make_genome, make_tiny_db, mutate, rand_protein, rand_seq, revcomp_seq, simulate,
+                      write_fastq)
 
 from plantvirome.config import Assemble, Config
 from plantvirome.steps.assemble import cluster_units, consensus, read_fasta, run_assemble
@@ -123,6 +124,30 @@ def test_flye_reads_raw_uses_qc_raw_fastq(tmp_path):
     run_assemble(cfg, tmp_path / "s1", 2)
     contigs = read_fasta(tmp_path / "s1" / "assemble" / "contigs.fasta")
     assert [len(s) for s in contigs.values()] == pytest.approx([2700], abs=30)
+
+
+@pytest.mark.skipif(shutil.which("diamond") is None, reason="diamond missing")
+def test_viral_reads_keeps_reads_with_a_viral_protein_hit(tmp_path):
+    import gzip
+    from plantvirome.steps.assemble import viral_reads
+    rng = random.Random(3)
+    prot = rand_protein(rng, 450)
+    genome = make_genome(rng, prot)
+    (tmp_path / "db").mkdir()
+    db, _ = make_tiny_db(tmp_path / "db", {11: prot})
+    reads, truth = simulate([genome], n_reads=120, host_frac=0.4, chimera_frac=0, copies=(3, 6))
+    qc = tmp_path / "s1" / "qc"
+    qc.mkdir(parents=True)
+    write_fastq(qc / "reads.qc.fastq.gz", reads)
+    cfg = Config.model_validate({"assemble": {"method": "flye", "flye_reads": "viral"},
+                                 "databases": {"viral_protein": db}})
+    (tmp_path / "out").mkdir()
+    out = viral_reads(cfg, tmp_path / "s1", tmp_path / "out", 2)
+    with gzip.open(out, "rt") as fh:
+        kept = [line[1:].split()[0] for line in fh if line.startswith("@read")]
+    virus = [n for n, lab in truth.items() if lab.startswith("virus")]
+    assert not [n for n in kept if truth[n] == "host"]
+    assert len(set(kept) & set(virus)) >= 0.8 * len(virus)
 
 
 def _edits(tmp_path, truth, seq):

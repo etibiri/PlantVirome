@@ -54,7 +54,11 @@ class Assemble(_Strict):
     # flye: de novo assembly of the raw reads with Flye --meta (see steps/assemble.py).
     method: Literal["units", "flye"] = "units"
     flye_mode: str = "nano-hq"            # flye --<flye_mode>
-    flye_reads: Literal["nonhost", "qc", "raw"] = "nonhost"   # host-depleted, all QC'd, or raw (unfiltered, untrimmed; kept by qc)
+    # nonhost: host-depleted reads; qc: all QC'd reads; raw: unfiltered, untrimmed reads (kept by qc);
+    # viral: QC'd reads with a DIAMOND hit to databases.viral_protein (also reads labelled host, e.g.
+    # endogenous viral elements), then Flye on those only: enriches rare viruses before assembly.
+    flye_reads: Literal["nonhost", "qc", "raw", "viral"] = "nonhost"
+    flye_viral_evalue: float = 1e-5
     # Random subsample of the reads to about this many bases before Flye (None = use all).
     # Concatemers are highly redundant; deep input makes Flye very slow and memory hungry.
     flye_max_bases: int | None = 20_000_000
