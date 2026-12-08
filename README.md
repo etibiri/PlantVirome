@@ -273,110 +273,34 @@ included).
 
 ## Validation on real data
 
-The pipeline was run end to end on 18 real sweetpotato (*Ipomoea batatas*) RCA-MinION samples from
-Côte d'Ivoire (CI001 to CI018, collected June to August 2023; DNA from dried leaves, CTAB; MinION,
-dorado SUP r10.4.1 e8.2 400bps v5.0.0). Sequencing metadata and the published GenBank elements per
-sample come from `metadonnees_harmonisees.xlsx` (not shipped). Host panel: sweetpotato
-(ipoBat4, GCA_002525835.2), sweetpotato chloroplast (NC_026703.1) and yam (*Dioscorea cayenensis*
-subsp. *rotundata*, GCF_009730915.1). Config: `run_config_sweetpotato.yaml`; all 18 samples ran
-through `qc` to `genbank` plus the cohort `diversity` step with no step failure.
+Real data used so far: a published sweetpotato set (PRJNA1460897), yam and cassava RCA-MinION samples. Everything below
+was run with the configs in the repository root and the results are described as observed, without confirmation against
+published genomes unless said so.
 
-Reads: 369,173 reads after QC (6,950 to 39,468 per sample). 33 to 98 % of reads were host, which is
-expected for RCA on leaf DNA. `*` marks samples whose SRA run is in the list of runs used for testing
-(the other four runs of that list are Beninese samples, barcodes 56 to 73, not analysed here).
+### Sweetpotato (*Ipomoea batatas*): BioProject PRJNA1460897, 66 MinION runs
 
-| Sample | Barcode | SRA | Locality code | Date | QC reads | Host % | Contigs | Species calls (pipeline) | GenBank submit/review/reject | Published elements |
-|---|---|---|---|---|---|---|---|---|---|---|
-| CI001* | barcode01 | SRR37721847 | LOH_YOC_BOR | 14-Jun-2023 | 24,127 | 96 | 6 | 0 known; 0 novel cand. | 0/4/2 | SPLCD, SPLCV |
-| CI002 | barcode02 | SRR37721846 | BEL_TIE_TIE | 15-Jun-2023 | 24,307 | 98 | 3 | 1 known (LCV); 1 novel cand. | 0/3/0 | SPLCD, SPLCV |
-| CI003 | barcode03 | SRR37721837 | GBE_BOU_AIR | 15-Jun-2023 | 25,475 | 96 | 7 | 0 known; 1 novel cand. | 0/6/1 | SPLCV |
-| CI004 | barcode04 | SRR37721836 | GBE_BOU_CMA | 16-Jun-2023 | 25,092 | 98 | 2 | 0 known; 0 novel cand. | 0/1/1 | SPLCV |
-| CI005* | barcode05 | SRR37721835 | SUD_ABE_BOR | 17-Jun-2023 | 6,950 | 33 | 7 | 2 known (LC GeorgiaV, LCV); 3 novel cand. | 2/5/0 | SPLCD, SPLCV, alphasatellite |
-| CI006* | barcode06 | SRR37721834 | TCH_NAS_NAS | 31-Aug-2023 | 39,468 | 79 | 51 | 0 known; 1 novel cand. | 0/34/17 | SPLCD, SPLCV, alphasatellite |
-| CI007 | barcode07 | SRR37721833 | BAF_TOU_BOO | 10-Jun-2023 | 15,554 | 92 | 4 | 0 known; 0 novel cand. | 0/3/1 | SPLCV |
-| CI008 | barcode08 | SRR37721832 | HAU_GON_TIE | 11-Jun-2023 | 16,567 | 80 | 11 | 3 known (LC LanzaroteV, LCV); 1 novel cand. | 1/9/1 | SPLCV |
-| CI009 | barcode09 | SRR37721831 | GBE_BOU_CEN | 15-Jun-2023 | 9,299 | 83 | 10 | 1 known (LCV); 0 novel cand. | 0/5/5 | SPLCV |
-| CI010 | barcode10 | SRR37721830 | GBE_BOU_MON | 15-Jun-2023 | 32,367 | 89 | 17 | 2 known (LCV); 1 novel cand. | 1/9/7 | SPLCV |
-| CI011 | barcode11 | SRR37721845 | TON_DAN_TIE | 09-Jun-2023 | 31,475 | 70 | 56 | 6 known (LCV); 0 novel cand. | 1/22/33 | SPLCD, SPLCV |
-| CI012 | barcode12 | SRR37721844 | TON_DAN_TIE | 09-Jun-2023 | 12,827 | 88 | 5 | 0 known; 0 novel cand. | 0/3/2 | SPLCD, SPLCV |
-| CI013 | barcode13 | SRR37721843 | GRA_DAB_SAV | 12-Jun-2023 | 8,090 | 89 | 4 | 0 known; 0 novel cand. | 0/3/1 | SPLCV |
-| CI014* | barcode14 | SRR37721842 | GOH_GAG_MAR | 08-Jun-2023 | 29,352 | 73 | 18 | 3 known (LCV); 5 novel cand. | 2/11/5 | SPLCD, SPLCV |
-| CI015 | barcode15 | SRR37721841 | BAG_BOU_FOD | 03-Aug-2023 | 24,906 | 92 | 4 | 0 known; 0 novel cand. | 0/4/0 | SPLCD, SPLCV |
-| CI016 | barcode16 | SRR37721840 | LAG_ANY_MIR | 12-Jun-2023 | 19,741 | 90 | 11 | 2 known (LC LanzaroteV, LCV); 0 novel cand. | 1/7/3 | SPLCV |
-| CI017 | barcode17 | SRR37721839 | LAG_ANY_GRA | 12-Jun-2023 | 13,631 | 54 | 14 | 5 known (LC GeorgiaV, LCV, golden vein associatedV); 5 novel cand. | 2/11/1 | SPLCD, SPLCV |
-| CI018 | barcode18 | SRR37721838 | GBE_BOU_AIR | 15-Jun-2023 | 9,945 | 88 | 5 | 0 known; 0 novel cand. | 0/4/1 | SPLCV |
+Public data of a published study: Name P et al., "Unraveling the intra-species genomic diversity of sweetpotato-infecting CRESS-DNA and RNA
+viruses in Burkina Faso using Oxford Nanopore sequencing", *Frontiers in Microbiology*, 2026;17. 66 MinION runs, library strategy WGA, SRA organism
+"plant metagenome" (the sample aliases carry a `BFA` code, consistent with Burkina Faso). The host is sweetpotato as stated by
+the data owner; it is not in the SRA metadata. Reads are single-end FASTQ. `bash scripts/download_real_data.sh` fetches the runs from ENA and
+checks their md5. Config: `run_config_prjna1460897.yaml` (host panel: sweetpotato ipoBat4 GCA_002525835.2 and chloroplast
+NC_026703.1, begomovirus references, defaults otherwise, `assemble.method: units`); sample names are the SRA run
+accessions. All 66 runs went through `qc` to `abundance`, then `diversity`, then `genbank` and `variety`, with no step failure.
 
-Locality codes are the isolate codes as deposited (region, department, site). "Published elements"
-are the GenBank records already deposited for that sample (SPLCV genome, SPLCD deltasatellite,
-alphasatellite). Species calls are `species.tsv` results, **not confirmed**: every
-`novel_species_candidate` and `borderline` call needs a multiple alignment (SDT or MAFFT) and the current
-ICTV criteria.
-
-What this run shows, and what it does not:
-
-* Reference-based calls found mostly *Sweet potato leaf curl virus*, with *Sweet potato leaf curl Lanzarote virus*, *Georgia virus* and *Sweet potato golden vein associated virus* in some samples.
-* `species` called several contigs per sample as `no_reference_match` (192 over the 18 samples). They may be other circular DNAs, defective molecules or RCA artefacts; they were not investigated.
-* The `satellite` step was **not** run (no satellite groups configured), so deltasatellites and alphasatellites listed as published are not compared with the pipeline output, except one alphasatellite found by protein search in CI005.
-* GenBank triage (all 18 samples, 235 contigs): 10 `submit`, 144 `review`, 81 `reject`.
-* Thresholds were left at defaults.
-
-### Comparison with the published genomes
-
-The 29 sequences submitted to GenBank from these samples (`Genome_sequence.fasta`: 18 SPLCV, 9 SPLCD,
-2 alphasatellites; assembled with Flye v2.9.6) were aligned (`minimap2 -x asm20`, published sequence
-doubled to allow for circularity) to the contigs of the same sample. Identity is matches over aligned
-bases; "contig covered" is the part of the contig that aligns. Depth comes from the host-depleted reads
-mapped to the published sequence.
-
-| Published | Element | Sample | Length | Mean depth (non-host reads) | Best contig | Contig length | Identity % | Contig covered % |
-|---|---|---|---|---|---|---|---|---|
-| Seq1 | SPLCV | CI001 | 2827 | 3x | none | - | - | - |
-| Seq2 | SPLCV | CI002 | 2827 | 65x | CI002_c1 | 1431 | 99.8 | 80 |
-| Seq3 | SPLCV | CI003 | 2828 | 23x | CI003_c1 | 1377 | 100.0 | 62 |
-| Seq4 | SPLCV | CI004 | 2827 | 4x | none | - | - | - |
-| Seq5 (partial) | SPLCV | CI005 | 2649 | 723x | CI005_c6 | 2843 | 96.9 | 88 |
-| Seq6 | SPLCV | CI006 | 2829 | 15x | CI006_c6 | 695 | 91.7 | 52 |
-| Seq7 (partial) | SPLCV | CI007 | 1964 | 6x | none | - | - | - |
-| Seq8 | SPLCV | CI008 | 2829 | 535x | CI008_c5 | 1167 | 91.1 | 100 |
-| Seq9 | SPLCV | CI009 | 2828 | 111x | CI009_c1 | 1393 | 99.9 | 60 |
-| Seq10 | SPLCV | CI010 | 2825 | 134x | CI010_c2 | 2825 | 99.0 | 100 |
-| Seq11 | SPLCV | CI011 | 2828 | 1269x | CI011_c4 | 2829 | 99.8 | 100 |
-| Seq12 (partial) | SPLCV | CI012 | 2686 | 5x | none | - | - | - |
-| Seq13 | SPLCV | CI013 | 2832 | 16x | none | - | - | - |
-| Seq14 | SPLCV | CI014 | 2829 | 1526x | CI014_c3 | 2830 | 99.3 | 100 |
-| Seq15 (partial) | SPLCV | CI015 | 2297 | 2x | none | - | - | - |
-| Seq16 | SPLCV | CI016 | 2828 | 32x | CI016_c4 | 2843 | 99.6 | 89 |
-| Seq17 | SPLCV | CI017 | 2828 | 1130x | CI017_c9 | 2828 | 97.6 | 100 |
-| Seq18 (partial) | SPLCV | CI018 | 1126 | 1x | none | - | - | - |
-| Seq19 | SPLCD | CI001 | 705 | 7x | CI001_c5 | 705 | 99.9 | 100 |
-| Seq20 | SPLCD | CI002 | 707 | 4x | none | - | - | - |
-| Seq21 | SPLCD | CI005 | 705 | 1x | none | - | - | - |
-| Seq22 | SPLCD | CI006 | 704 | 4260x | CI006_c1 | 704 | 100.0 | 100 |
-| Seq23 | SPLCD | CI011 | 706 | 2x | none | - | - | - |
-| Seq24 | SPLCD | CI012 | 706 | 6x | none | - | - | - |
-| Seq25 | SPLCD | CI014 | 704 | 2x | none | - | - | - |
-| Seq26 | SPLCD | CI015 | 706 | 1x | none | - | - | - |
-| Seq27 | SPLCD | CI017 | 704 | 6x | none | - | - | - |
-| Seq28 (partial) | alpha | CI005 | 1105 | 1113x | CI005_c2 | 1386 | 100.0 | 80 |
-| Seq29 | alpha | CI006 | 1367 | 8x | CI006_c36 | 1367 | 99.9 | 100 |
-
-With thresholds of at least 90 % identity and 80 % of the contig covered: **SPLCV 8/18, SPLCD 2/9,
-alphasatellites 1/2** were recovered by a contig. This is a recovery count against one reference set, not
-a sensitivity estimate, and the published sequences are not a truth set (per the submission notes they were assembled with Flye).
-
-* Identity of the recovered contigs is 91 to 100 % (91.1 % for a 1,167 bp CI008 contig, 96.9 % for CI005 and 97.6 % for CI017; the others 99 % or more).
-* The criterion above counts a contig that covers 80 % of itself, so **half-length contigs count as
-  recovered** (CI002_c1, 1,431 bp, for a 2,827 bp genome). Requiring a contig of at least 90 % of the published length with at
-  least 90 % identity leaves **6/18 SPLCV** (CI005, CI010, CI011, CI014, CI016, CI017).
-* CI002, CI003 and CI009 have the virus at 65x, 23x and 111x depth, yet the best contig is only about 1.4 kb (half a genome). For CI009, the reads are mostly half-size molecules (next bullet). CI006 (15x) and CI013 (16x) have no contig of the right
-  size either. This is the main failure to investigate (try `assemble.method: flye`, lower
-  `min_units`/`min_cluster_units`, look at chimeric units).
-* **CI009 reads (RCA units and depth profile).** The 111x mean depth hides an uneven profile: over the published genome (2,828 bp) the depth is about 300x between positions 1,800 and 2,828 and 0 to 400 (a region of about 1.4 kb that wraps around the end of the published sequence), and only 8 to 13x over the rest. Of the 171 clean RCA units, 57 are 1.3 to 1.4 kb and align to that region only; 2 units cover the whole genome, 3 are about 2.8 kb in total and 107 are 300 to 700 bp, of which 106 do not align to the published genome at all (not identified). So most RCA molecules in this sample look like half-size circles carrying that region, and the full-length genome is present at roughly 10x, below the `min_units` 20 default. That explains the 1.4 kb contigs. Whether these are real deletion derivatives (defective DNAs, which are known in begomoviruses) or artefacts of RCA/phi29 is **not** established here: it needs PCR or long-read confirmation. Median mapped read length is 960 bp, so most reads are not long concatemers.
-* **Same analysis on CI002 and CI003.** *CI002* (75 clean units, 187 reads mapped to the published genome): depth is 119 to 148x between positions 1,600 and 2,827 and 5 to 7x between 0 and 1,200, so the same uneven profile as CI009. Units: 43 of 0.7 to 1.7 kb (all 43 aligned units of that size start in the 800 to 2,800 range), 10 of about 2.8 kb, 22 under 700 bp; 39 of 75 units do not align to the published genome. *CI003* (108 clean units, 65 mapped reads): the profile is flat to mildly uneven (12 to 16x for positions 0 to 1,600, 31 to 39x above 1,600), so no strong half-size signal; only 3 units are about 2.8 kb, 21 are 0.7 to 1.7 kb, 83 are under 700 bp, and 94 of 108 units do not align to the published genome, so most RCA circles in this sample are something else (not identified). CI003 is simply shallow for SPLCV (about 12 to 39x), which fits its fragmented contigs. Same caveat as CI009: whether half-size molecules are real defective DNAs or artefacts is not established.
-* **Flye on CI002, CI003 and CI009** (`run_config_sweetpotato_flye.yaml`, host-depleted reads, same polishing): no full-length genome either. The contigs are fragments or rearranged pieces of the published genome (for example CI009_c6, 1,529 bp, aligns end to end at 97.6 %; CI003 gives pieces of 0.4 to 2.2 kb, one of which has 704 bp at only 89.6 % identity). Some contigs cannot be matched as a single piece: CI002_c3 (2,721 bp) aligns to the published genome in three separate segments. So switching the method is not enough on these three samples. A different cause (chimeric or multimeric reads, uneven RCA coverage) was not investigated.
-* **Flye on the raw reads** (`flye --nano-hq --meta`, run by hand on the unfiltered FASTQ, no `qc`, host depletion, multimer collapse or polishing) for the same three samples: CI002 gives the same 1,431 bp contig and a 2,785 bp contig that aligns to the published genome in three segments (91 to 99.8 %). CI003 gives a 2,753 bp contig (published 2,828 bp) that aligns in two segments of 1.2 to 1.3 kb at 99.6 to 99.7 % with about 100 bp unaligned between them: the closest result so far, but not verified as a complete genome. CI009 gives a 5,573 bp contig whose alignments to the published genome come in five pieces (it looks like a multimer, not checked) and 1.4 kb contigs. These contigs are raw assembler output and were not circularity-checked, so they are not comparable with pipeline contigs.
-* The other misses (CI001, CI004, CI007, CI012, CI015, CI018 and most deltasatellites) have less than about 10x depth; for CI001, CI004 and CI012 only about 20 raw reads map to the published genome. Very low depth can still give a contig (the CI001 and CI006 satellite contigs are at 7x and 8x), so depth alone does not explain every miss.
-* The contigs that match no published sequence were not examined.
+* Reads: 6.68 million reads after QC (22 to 343,389 per run, median 97,883); read N50 1.9 kb in the median run (0.7 to 6.8 kb), so most
+  reads are shorter than a begomovirus genome. 2 to 92 % of the reads were host (median 62 %).
+* Contigs: 10,950, with a median length of 364 bp; `genbank` triage 2 `submit`, 8,783 `review`, 2,165 `reject`.
+  9,790 contigs are called "uncultured virus"; they are short (median 358 bp), so they are probably phi29 artefacts rather than viral genomes, which
+  was not checked. 1,160 contigs have a virus name (914 "Begomovirus sp.", 134 *Sweet potato leaf curl virus*, 15 *Sweet potato leaf curl Georgia virus*,
+  15 *Sweet potato golden vein associated virus*, 13 *Sweet potato leaf curl Bengal virus*), found in 53 of the 66 runs.
+* Genomes: only 4 circular named contigs of 2.3 to 3.3 kb, in 3 runs (SPLCV and SPLCGV), 2 of them `submit`. The `units` method
+  needs clean RCA concatemers; this set is WGA with shorter reads, so it is a poor fit (see [What each step does](#what-each-step-does-and-what-to-watch)).
+* Flye on 12 of the runs (picked from the most to the least viral, see the next section): a genome-length contig in one run only,
+  SRR38354319 with `raw` (2,549 bp, 43x, closest to *Sweet potato leaf curl virus*, shorter than a full genome of about 2.8 kb, so doubtful),
+  none with `qc` or `viral`. The Flye contigs in the other runs are fragments of 0.5 to 1.4 kb that align to sweetpotato
+  begomoviruses (for example 1.4 kb at 558x in SRR38354312, the most viral run). Reads shorter than the genome and chimeric phi29
+  products are one guess for the fragmentation; not tested.
+* Not examined: false negatives, the nature of the "uncultured virus" contigs, and a comparison with the genomes reported in the article above.
 
 ### Yam (Dioscorea) samples and badnaviruses: a limit of the `rca` step
 
@@ -429,8 +353,8 @@ re-run** for this README; they are read from its output (`results_final/final/`)
 ### Flye read sets compared: `qc`, `raw`, `viral`
 
 `assemble.method: flye` with `flye_reads` set to `qc`, `raw` and `viral` (Flye `--nano-hq --meta`, collapse of tandem
-multimers, `flye_min_coverage` 15, reads subsampled to 20 Mb) was run on 35 samples picked from the runs above:
-the 11 sweetpotato samples with a viral signal, 12 yam samples (most badnavirus reads in your lists) and 12 cassava
+multimers, `flye_min_coverage` 15, reads subsampled to 20 Mb) was run on 36 samples picked from the runs above:
+12 sweetpotato runs of PRJNA1460897 spread from the most to the least viral, 12 yam samples (most badnavirus reads in your lists) and 12 cassava
 samples spread from the most to the least viral. A sample counts as having a genome when a contig has the
 expected length (2.3 to 3.3 kb for begomoviruses, 6.8 to 8.2 kb for badnaviruses), is circular (Flye or tandem
 copies) and at least half of it aligns to a reference of the family (`db/begomovirus` or `db/badnavirus`).
@@ -438,19 +362,19 @@ Nothing was polished or checked against published genomes. The scripts are not s
 
 | Samples with at least one genome | `qc` | `raw` | `viral` | any of the three |
 |---|---|---|---|---|
-| Sweetpotato (11) | 2 | 2 | 1 | 4 |
+| Sweetpotato, PRJNA1460897 (12) | 0 | 1 | 0 | 1 |
 | Yam (12) | 3 | 3 | 2 | 5 |
 | Cassava (12) | 10 | 9 | 12 | 12 |
 
 * Cassava: `viral` gives a genome in all 12 samples, including barcode30 (none with `qc` or `raw`) and barcode95
   (none with `qc`), and often a much higher coverage (barcode03 1,320x to 2,508x, barcode42 359x to 3,228x).
-* Sweetpotato and yam: `viral` loses samples that `qc` or `raw` recover (CI005, CI010, CI014; Y009, Y013, Y016) and gains
-  CI016 (24x) and Y010 (23x), both close to the coverage threshold. The reason was not investigated: reads of divergent viruses
-  missing a DIAMOND hit, or a coverage close to the threshold with a random subsample, are two untested guesses.
-* Best use from these data: `viral` for cassava; for sweetpotato and yam run `qc` or `raw` as well and keep the genomes either
-  finds (21 of 35 samples against at most 15 with one mode). Eight yam samples and seven sweetpotato samples have no genome in any mode,
+* Yam: `viral` loses Y009, Y013 and Y016, which `qc` or `raw` recover, and gains Y010 (23x), close to the coverage threshold. The reason was
+  not investigated: reads of divergent viruses missing a DIAMOND hit, or a coverage close to the threshold with a random subsample, are two untested guesses.
+* Sweetpotato (PRJNA1460897): almost nothing in any mode (see the section above); the read set does not matter there, the reads do.
+* Best use from these data: `viral` for cassava; for yam run `qc` or `raw` as well and keep the genomes either finds (18 of 36 samples
+  against at most 14 with one mode). Seven yam samples and 11 sweetpotato runs have no genome in any mode,
   among them Y008, whose 7.5 kb genome is found when Flye is run on the badnavirus read list alone.
-* With `viral` and `flye_min_coverage` lowered, more genomes may appear; not tested.
+* `flye_min_coverage` lowered from 15 to 10, tried on the 7 yam samples with no genome in any mode (and on 7 sweetpotato samples of another, unpublished set, with no result), with `qc`, `raw` and `viral`: only 2 more samples give one, both at the threshold, so weak evidence: Y001 with `raw` (7,773 bp, 11x, 85% identity to the closest badnavirus reference) and Y019 with `qc` (7,579 bp, 10x, 83%). Y008 still gives none. Lowering the threshold does not fix the missing genomes in these samples; the limit is rather the amount of viral reads or their structure (not tested).
 
 ## Tests
 
@@ -464,10 +388,9 @@ errors, chimeras and host reads, so no real data is needed.
 
 ## Status
 
-Developed on Linux (x86_64). Unit and end-to-end tests use simulated data. A first run on 18 real
-sweetpotato RCA-MinION samples (see [Validation on real data](#validation-on-real-data)) completed with
-default thresholds; 8 of 18 published SPLCV genomes were recovered by a contig (see the comparison) and thresholds still need
-tuning. Not tested on a live Slurm cluster (scripts are generated and their command lines checked, but
+Developed on Linux (x86_64). Unit and end-to-end tests use simulated data. Runs on real sweetpotato (PRJNA1460897), yam and
+cassava samples (see [Validation on real data](#validation-on-real-data)) completed with default thresholds. The `units` method
+gives full genomes for cassava (RCA) but almost none for the sweetpotato WGA set, and thresholds still need tuning. Not tested on a live Slurm cluster (scripts are generated and their command lines checked, but
 never submitted), nor by building the Apptainer image. The Docker image builds and passes the test suite.
 macOS: every conda tool has osx-64 and osx-arm64 packages on bioconda, but `environment.yml` has not
 been installed on a Mac.

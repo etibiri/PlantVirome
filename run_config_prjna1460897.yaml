@@ -1,12 +1,11 @@
-# Sweetpotato (Ipomoea batatas) RCA-MinION virome, Côte d'Ivoire 2023 (CI001-CI018 = barcode01-18).
-# Basecalled with dorado SUP r10.4.1 e8.2 400bps v5.0.0 (adapters/barcodes already trimmed).
+# Sweetpotato (Ipomoea batatas) RCA/WGA-MinION virome, BioProject PRJNA1460897 (66 runs, sample aliases *_BFA*; published).
+# Sample names are the SRA run accessions. Host: sweetpotato (host named by the user; the SRA metadata says "plant metagenome").
 threads: 8
 host:
   name: Ipomoea batatas
   references:
     - genome/sweetpotato/GCA_002525835.2_ipoBat4_genomic.fna.gz
     - db/ipomoea_chloroplast.fa             # NC_026703.1
-    - genome/yam/GCF_009730915.1_TDr96_F1_v2_genomic.fna.gz   # Dioscorea cayenensis subsp. rotundata
   variety_references:
     - db/ipomoea_chloroplast.fa
 databases:
@@ -25,6 +24,6 @@ genbank:
   origin_offset: 7
   origin_max_mismatch: 1
   orient_by_reference: true
-  metadata: {host: Ipomoea batatas, country: "Cote d'Ivoire"}
+  metadata: {host: Ipomoea batatas}
 diversity:
   exclude_unclassified: true

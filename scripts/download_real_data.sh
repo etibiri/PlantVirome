@@ -1,21 +1,17 @@
 #!/usr/bin/env bash
-# Télécharge les 8 runs RCA-Nanopore réels dans data/real/<SRR>/<SRR>.fastq.gz
-# Usage: bash scripts/download_real_data.sh [dossier_sortie] [threads]
-# Les runs étant sous embargo, lancer ce script depuis une machine/compte autorisé
-# (sinon: "object has not been published"). Reprend là où il s'est arrêté.
+# Download the 66 published sweetpotato MinION runs of BioProject PRJNA1460897 from ENA
+# into <out>/<SRR>_1.fastq.gz and check their md5. Resumes where it stopped.
+# Usage: bash scripts/download_real_data.sh [output_dir]
 set -euo pipefail
-OUT="${1:-data/real}"; T="${2:-8}"
-RUNS="SRR37431444 SRR37431427 SRR37431436 SRR37721842 SRR37721847 SRR37721835 SRR37721834 SRR37431438"
+OUT="${1:-data/real/PRJNA1460897}"
 mkdir -p "$OUT"
-for r in $RUNS; do
-  [ -s "$OUT/$r/$r.fastq.gz" ] && { echo "[skip] $r"; continue; }
-  echo "[get] $r"
-  prefetch "$r" -O "$OUT/.sra" --max-size 100G
-  mkdir -p "$OUT/$r"
-  fasterq-dump "$OUT/.sra/$r" -O "$OUT/$r" -e "$T" --skip-technical -t "$OUT/.tmp"
-  # Nanopore = lectures simples ; fasterq-dump peut produire <SRR>.fastq ou _1/_2
-  cat "$OUT/$r"/"$r"*.fastq | gzip -c > "$OUT/$r/$r.fastq.gz"
-  rm -f "$OUT/$r"/"$r"*.fastq; rm -rf "$OUT/.sra/$r"
+curl -fsSL "https://www.ebi.ac.uk/ena/portal/api/filereport?accession=PRJNA1460897&result=read_run&fields=run_accession,fastq_ftp,fastq_md5&format=tsv" \
+  -o "$OUT/filereport.tsv"
+tail -n +2 "$OUT/filereport.tsv" | while IFS=$'\t' read -r run ftp md5; do
+  f="$OUT/$(basename "$ftp")"
+  if [ -s "$f" ] && [ "$(md5sum "$f" | cut -d' ' -f1)" = "$md5" ]; then echo "[skip] $run"; continue; fi
+  echo "[get] $run"
+  curl -fSL -C - "ftp://$ftp" -o "$f"
+  [ "$(md5sum "$f" | cut -d' ' -f1)" = "$md5" ] || { echo "md5 mismatch: $run" >&2; exit 1; }
 done
-rm -rf "$OUT/.sra" "$OUT/.tmp"
-echo "Fait. Résumé :"; seqkit stats "$OUT"/*/*.fastq.gz
+echo "Done: $(ls "$OUT"/*.fastq.gz | wc -l) files"
