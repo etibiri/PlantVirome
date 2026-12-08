@@ -12,3 +12,6 @@ data/
 genome/
 build/
 graphify-out/
+
+# MkDocs generated website
+site/
