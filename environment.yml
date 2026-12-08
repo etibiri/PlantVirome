@@ -11,7 +11,7 @@ dependencies:
   - tidehunter
   - diamond
   - taxonkit
-  - flye
+  - flye=2.9.7
   - racon
   - pip:
       - -e .
