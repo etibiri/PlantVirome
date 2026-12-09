@@ -18,3 +18,6 @@ site/
 
 # Backup files
 *.bak
+
+# Local validation logs
+validation_logs/
