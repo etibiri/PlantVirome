@@ -1,39 +1,33 @@
+# Reference configuration: merge with your existing mkdocs.yml.
 site_name: PlantVirome
-
-site_description: >-
-  Virus-agnostic bioinformatics pipeline
-  for RCA-Nanopore plant viromics.
-
+site_description: Virus-agnostic bioinformatics pipeline for RCA–Nanopore plant viromics.
 site_author: Ezechiel Tibiri
 site_url: https://etibiri.github.io/PlantVirome/
-
 repo_name: etibiri/PlantVirome
 repo_url: https://github.com/etibiri/PlantVirome
 edit_uri: edit/main/docs/
-
-docs_dir: docs
-
-copyright: Copyright &copy; 2026 Ezechiel Tibiri
-
+dev_addr: 127.0.0.1:8080
 theme:
   name: material
   language: en
-
+  logo: assets/logo.svg
+  favicon: assets/favicon.png
+  font:
+    text: Inter
+    code: JetBrains Mono
   palette:
     - scheme: default
-      primary: teal
-      accent: green
+      primary: custom
+      accent: teal
       toggle:
         icon: material/weather-night
         name: Switch to dark mode
-
     - scheme: slate
-      primary: teal
-      accent: light green
+      primary: custom
+      accent: teal
       toggle:
         icon: material/weather-sunny
         name: Switch to light mode
-
   features:
     - navigation.tabs
     - navigation.tabs.sticky
@@ -45,44 +39,36 @@ theme:
     - content.code.copy
     - content.action.edit
     - toc.follow
-
   icon:
     repo: fontawesome/brands/github
-
 plugins:
   - search
-
 markdown_extensions:
   - admonition
   - attr_list
   - md_in_html
   - tables
   - footnotes
-
   - toc:
       permalink: true
-
   - pymdownx.details
   - pymdownx.highlight
   - pymdownx.inlinehilite
-
   - pymdownx.superfences:
       custom_fences:
         - name: mermaid
           class: mermaid
           format: !!python/name:pymdownx.superfences.fence_code_format
-
   - pymdownx.tabbed:
       alternate_style: true
-
+extra_css:
+  - assets/stylesheets/extra.css
 extra:
   social:
     - icon: fontawesome/brands/github
       link: https://github.com/etibiri/PlantVirome
-
     - icon: fontawesome/brands/python
       link: https://pypi.org/project/plantvirome/
-
 nav:
   - Home: index.md
   - Pipeline:
