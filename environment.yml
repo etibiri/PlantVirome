@@ -1,17 +1,35 @@
 name: plantvirome
+
 channels:
   - conda-forge
   - bioconda
+
 dependencies:
-  - python>=3.10
+  # Python environment
+  - python=3.12
   - pip
-  - minimap2
-  - chopper
-  - porechop_abi
-  - tidehunter
-  - diamond
-  - taxonkit
+
+  # Read preprocessing
+  - chopper=0.15.0
+  - porechop_abi=0.5.1
+
+  # Sequence alignment
+  - minimap2=2.31
+
+  # RCA concatemer detection
+  - tidehunter=1.5.6
+
+  # Genome assembly and polishing
   - flye=2.9.7
-  - racon
+  - racon=1.5.0
+
+  # Taxonomic classification
+  - diamond=2.2.9
+  - taxonkit=0.20.0
+
+  # PlantVirome
   - pip:
       - -e .
+
+variables:
+  PYTHONNOUSERSITE: "1"
