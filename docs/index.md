@@ -1,36 +1,64 @@
-# PlantVirome
+---
+hide:
+  - navigation
+  - toc
+---
 
-## From Nanopore reads to plant viral genomes
+<div class="pv-hero" markdown="0">
+  <div>
+    <div class="pv-kicker">Open-source plant viromics</div>
+    <h1>From Nanopore reads to plant viral genomes</h1>
+    <p>PlantVirome is a virus-agnostic bioinformatics pipeline for the discovery, reconstruction and characterization of plant viral genomes from RCA–Nanopore sequencing data.</p>
+    <div class="pv-actions">
+      <a href="pipeline/overview/">Explore the pipeline</a>
+      <a href="https://github.com/etibiri/PlantVirome">Source code</a>
+    </div>
+  </div>
+  <img src="assets/logo.svg" alt="PlantVirome logo" width="128" height="128">
+</div>
 
-PlantVirome is an open-source, virus-agnostic bioinformatics
-pipeline for the discovery, reconstruction and characterization
-of plant viral genomes from RCA-Nanopore sequencing data.
+## Built for circular DNA viromics
 
-[Explore the pipeline](pipeline/overview.md){ .md-button .md-button--primary }
+<div class="pv-grid" markdown="0">
+  <article class="pv-card"><div class="pv-label">01 / Reconstruction</div><h3>RCA-aware assembly</h3><p>Detect tandem repeats and reconstruct viral genome consensuses using unit-based or Flye-based assembly.</p></article>
+  <article class="pv-card"><div class="pv-label">02 / Discovery</div><h3>Taxonomic characterization</h3><p>Combine protein-based classification with optional nucleotide reference comparisons and satellite screening.</p></article>
+  <article class="pv-card"><div class="pv-label">03 / Ecology</div><h3>Virome profiling</h3><p>Assess read support, semi-quantitative abundance and cohort-level viral diversity.</p></article>
+  <article class="pv-card"><div class="pv-label">04 / Reproducibility</div><h3>From workstation to HPC</h3><p>Use YAML configurations, resumable steps, container recipes and Slurm execution.</p></article>
+</div>
 
-[View on GitHub](https://github.com/etibiri/PlantVirome){ .md-button }
+## Workflow at a glance
 
-## Key features
+<div class="pv-flow" markdown="0"><span>Nanopore reads</span><b>→</b><span>QC &amp; host depletion</span><b>→</b><span>Genome assembly</span><b>→</b><span>Characterization</span><b>→</b><span>Reports &amp; submission files</span></div>
 
-- RCA-Nanopore read processing
-- Viral genome reconstruction
-- Flye-based de novo assembly
-- Taxonomic classification
-- Species and satellite characterization
-- Viral abundance and diversity analysis
-- GenBank submission preparation
-- HPC and Slurm integration
+Explore the [pipeline overview](pipeline/overview.md) for the complete workflow.
 
-## Installation
+## Get started
 
-    pip install plantvirome
+For a complete source-based installation, including external bioinformatics tools:
 
-External bioinformatics dependencies must also be installed.
+```bash
+git clone https://github.com/etibiri/PlantVirome.git
+cd PlantVirome
+mamba env create -f environment.yml
+conda activate plantvirome
+plantvirome --help
+```
 
-## Author
+The Python package is also available through [PyPI](https://pypi.org/project/plantvirome/):
 
-Ezechiel B. Tibiri
+```bash
+python -m pip install plantvirome
+```
 
-## License
+!!! note "External dependencies"
+    Installing the Python package alone does not install all external bioinformatics tools.
 
-PlantVirome is distributed under the MIT License.
+## Scientific scope
+
+PlantVirome is designed around RCA-enriched long-read datasets. It is not an unbiased census of all plant viruses. Amplification bias, closely related variants and chimeric molecules can affect reconstruction and abundance estimates. Candidate novel genomes and taxonomic assignments require independent validation against appropriate criteria.
+
+## Project information
+
+Developed by Ezechiel Tibiri. Distributed under the MIT License.
+
+[GitHub repository](https://github.com/etibiri/PlantVirome) · [PyPI package](https://pypi.org/project/plantvirome/) · [Report an issue](https://github.com/etibiri/PlantVirome/issues)
