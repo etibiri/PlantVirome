@@ -27,11 +27,36 @@ from .slurm import write_scripts
 app = typer.Typer(no_args_is_help=True, help="RCA-Nanopore plant virome pipeline.")
 
 
-@app.callback()
-def main(verbose: bool = typer.Option(False, "--verbose", "-v")) -> None:
-    import logging
-    setup_logging(level=logging.DEBUG if verbose else logging.INFO)
+def version_callback(value: bool) -> None:
+    """Display the installed PlantVirome version and exit."""
+    if value:
+        typer.echo(__version__)
+        raise typer.Exit()
 
+
+@app.callback()
+def main(
+    verbose: bool = typer.Option(
+        False,
+        "--verbose",
+        "-v",
+        help="Enable verbose logging.",
+    ),
+    show_version: bool = typer.Option(
+        False,
+        "--version",
+        "-V",
+        callback=version_callback,
+        is_eager=True,
+        help="Show the installed PlantVirome version and exit.",
+    ),
+) -> None:
+    """RCA-Nanopore plant virome analysis pipeline."""
+    import logging
+
+    setup_logging(
+        level=logging.DEBUG if verbose else logging.INFO
+    )
 
 @app.command()
 def version() -> None:
