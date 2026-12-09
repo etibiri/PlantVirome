@@ -1,1 +1,8 @@
-__version__ = "0.1.1"
+"""PlantVirome: RCA–Nanopore plant virome analysis pipeline."""
+
+from importlib.metadata import PackageNotFoundError, version
+
+try:
+    __version__ = version("plantvirome")
+except PackageNotFoundError:
+    __version__ = "0+unknown"

@@ -15,3 +15,6 @@ graphify-out/
 
 # MkDocs generated website
 site/
+
+# Backup files
+*.bak
