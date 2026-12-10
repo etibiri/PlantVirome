@@ -71,5 +71,11 @@ extra:
       link: https://pypi.org/project/plantvirome/
 nav:
   - Home: index.md
+  - Getting Started:
+      - Overview: getting-started/overview.md
+      - Installation: getting-started/installation.md
+      - Requirements: getting-started/requirements.md
+      - Databases: getting-started/databases.md
+      - Quick start: getting-started/quickstart.md
   - Pipeline:
       - Overview: pipeline/overview.md
