@@ -113,3 +113,12 @@ nav:
       - Genome annotation: pipeline/genome-annotation.md
       - GenBank submission: pipeline/genbank-submission.md
       - Limitations: pipeline/limitations.md
+  - Reference:
+      - Overview: reference/overview.md
+      - CLI: reference/cli.md
+      - YAML parameters: reference/parameters.md
+      - Configuration examples: reference/configuration-examples.md
+      - Output formats: reference/output-formats.md
+      - Algorithms: reference/algorithms.md
+      - Dependencies: reference/dependencies.md
+      - Exit status and logs: reference/exit-status.md
