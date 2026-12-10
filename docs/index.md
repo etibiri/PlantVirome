@@ -34,6 +34,8 @@ Explore the [pipeline overview](pipeline/overview.md) for the complete workflow.
 
 ## Get started
 
+[Explore the user guide](user-guide/overview.md) for project configuration, assembly strategies, batch analysis and HPC execution.
+
 [Read the installation guide](getting-started/installation.md) · [Run your first analysis](getting-started/quickstart.md)
 
 For a complete source-based installation, including external bioinformatics tools:

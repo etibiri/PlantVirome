@@ -77,5 +77,18 @@ nav:
       - Requirements: getting-started/requirements.md
       - Databases: getting-started/databases.md
       - Quick start: getting-started/quickstart.md
+  - User Guide:
+      - Overview: user-guide/overview.md
+      - Input data: user-guide/input-data.md
+      - Project organization: user-guide/project-organization.md
+      - Configuration: user-guide/configuration.md
+      - Running PlantVirome: user-guide/running-plantvirome.md
+      - Assembly strategies: user-guide/assembly-strategies.md
+      - Batch processing: user-guide/batch-processing.md
+      - HPC and Slurm: user-guide/hpc-slurm.md
+      - Containers: user-guide/containers.md
+      - Output files: user-guide/output-files.md
+      - Reports: user-guide/reports.md
+      - Troubleshooting: user-guide/troubleshooting.md
   - Pipeline:
       - Overview: pipeline/overview.md
