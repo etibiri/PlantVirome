@@ -44,6 +44,8 @@ theme:
 plugins:
   - search
 markdown_extensions:
+  - pymdownx.arithmatex:
+      generic: true
   - admonition
   - attr_list
   - md_in_html
@@ -69,6 +71,9 @@ extra:
       link: https://github.com/etibiri/PlantVirome
     - icon: fontawesome/brands/python
       link: https://pypi.org/project/plantvirome/
+extra_javascript:
+  - assets/javascripts/mathjax.js
+  - https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js
 nav:
   - Home: index.md
   - Getting Started:
@@ -92,3 +97,19 @@ nav:
       - Troubleshooting: user-guide/troubleshooting.md
   - Pipeline:
       - Overview: pipeline/overview.md
+      - Quality control: pipeline/quality-control.md
+      - Host depletion: pipeline/host-depletion.md
+      - RCA consensus: pipeline/rca-consensus.md
+      - Assembly: pipeline/assembly.md
+      - Circularity: pipeline/circularity.md
+      - Polishing: pipeline/polishing.md
+      - Classification: pipeline/classification.md
+      - Species assignment: pipeline/species-assignment.md
+      - Satellite detection: pipeline/satellite-detection.md
+      - Abundance: pipeline/abundance.md
+      - Chimera detection: pipeline/chimera-detection.md
+      - Diversity: pipeline/diversity.md
+      - Host variety: pipeline/host-variety.md
+      - Genome annotation: pipeline/genome-annotation.md
+      - GenBank submission: pipeline/genbank-submission.md
+      - Limitations: pipeline/limitations.md
