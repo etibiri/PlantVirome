@@ -12,6 +12,7 @@ from pathlib import Path
 
 from ..config import Config
 from ..logging import event
+from ..provenance import tracked
 from ..runner import mark_done, run, step_done
 from .assemble import read_fasta
 
@@ -66,6 +67,7 @@ def depth_profile(rows: list[tuple], length: int) -> list[int]:
     return depth
 
 
+@tracked("abundance")
 def run_abundance(cfg: Config, sampledir: Path, threads: int, force: bool = False) -> None:
     out = sampledir / "abundance"
     if step_done(out) and not force:

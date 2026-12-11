@@ -10,6 +10,7 @@ Unknown fields in model sections are forbidden; `databases`, `metadata`, `groups
 
 | Key | Type | Default | Meaning / constraints |
 |---|---|---|---|
+| `provenance` | `Provenance` | `Provenance()` |  |
 | `host` | `Host` | `Host()` |  |
 | `databases` | `dict[str, Path]` | `{}` |  |
 | `qc` | `QC` | `QC()` |  |
@@ -25,6 +26,18 @@ Unknown fields in model sections are forbidden; `databases`, `metadata`, `groups
 | `variety` | `Variety` | `Variety()` |  |
 | `slurm` | `Slurm` | `Slurm()` |  |
 | `threads` | `int` | `4` | Schema constraints: ge=1 |
+
+## provenance
+
+| Key | Type | Default | Meaning / constraints |
+|---|---|---|---|
+| `enabled` | `bool` | `True` |  |
+| `fingerprint_mode` | `Literal['none', 'fast', 'sha256']` | `'fast'` |  |
+| `record_commands` | `bool` | `True` |  |
+| `record_environment` | `bool` | `True` |  |
+| `record_inputs` | `bool` | `True` |  |
+| `record_outputs` | `bool` | `True` |  |
+| `record_databases` | `bool` | `True` |  |
 
 ## host
 

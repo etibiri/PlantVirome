@@ -28,6 +28,10 @@ The format is based on Keep a Changelog, and this project follows Semantic Versi
 - Preserve satellite screening without a species threshold under stricter validation.
 - Reject non-mapping YAML documents rather than silently replacing falsey values with defaults.
 
+### Added (analysis provenance)
+
+- Versioned per-step provenance, command records, file fingerprints and read-only provenance CLI.
+
 ### Added (environment diagnostics)
 
 - Add `plantvirome doctor` with conditional dependency checks, JSON output and strict mode.

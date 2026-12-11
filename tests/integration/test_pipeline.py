@@ -54,3 +54,20 @@ genbank: {{origin_motif: TAATATTAC, origin_offset: 7, metadata: {{host: Manihot 
     alpha = {l.split("\t")[0]: l.split("\t")[1] for l in (div / "alpha.tsv").read_text().splitlines()[1:]}
     assert alpha == {"s1": "1", "s2": "2"}
     assert (out / "s1" / "variety" / "coverage.tsv").exists()
+    # Provenance must coexist with actual biological output and cohort execution.
+    import json
+    from plantvirome.provenance import records
+    for sample in ("s1", "s2"):
+        rows = records(out, sample)
+        assert len(rows) == 10
+        assert len({r["run_id"] for r in rows}) == 1
+        assert {r["status"] for r in rows} <= {"success", "skipped_unconfigured"}
+        assembly = json.loads((out / sample / "assemble" / "provenance.json").read_text())
+        assert assembly["effective_configuration"]["threads"] == 2
+        assert any(r["path"].endswith("contigs.fasta") for r in assembly["outputs"])
+        classification = json.loads((out / sample / "classify" / "provenance.json").read_text())
+        assert any(r["argv"][0] == "diamond" for r in classification["commands"])
+        assert any(r["argv"][0] == "taxonkit" for r in classification["commands"])
+    cohort = records(out, step="diversity")
+    assert len(cohort) == 1 and cohort[0]["status"] == "success"
+    assert cohort[0]["samples_selected"] == ["s1", "s2"]

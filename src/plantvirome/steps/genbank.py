@@ -12,6 +12,7 @@ import pyrodigal_gv
 
 from ..config import Config, GenBank
 from ..logging import event
+from ..provenance import tracked
 from ..runner import mark_done, run, step_done
 from .annotate import annotate, gene_reasons, merge_unnamed
 from .assemble import read_fasta
@@ -142,6 +143,7 @@ def checkv_reasons(row: dict, max_contamination: float) -> list[str]:
     return []
 
 
+@tracked("genbank")
 def run_genbank(cfg: Config, sampledir: Path, force: bool = False) -> None:
     out = sampledir / "genbank"
     if step_done(out) and not force:

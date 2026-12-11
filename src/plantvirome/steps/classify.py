@@ -10,6 +10,7 @@ from pathlib import Path
 
 from ..config import Config
 from ..logging import event
+from ..provenance import tracked, capture_subprocess
 from ..runner import ToolError, mark_done, run, step_done
 from .assemble import read_fasta
 
@@ -52,13 +53,14 @@ def tier(pident: float, tiers: list[tuple[float, str]]) -> str:
 
 
 def taxonkit(args: list[str], lines: list[str], taxdump: Path) -> list[list[str]]:
-    out = subprocess.run(["taxonkit", *args, "--data-dir", str(taxdump)], input="\n".join(lines) + "\n",
+    out = capture_subprocess(["taxonkit", *args, "--data-dir", str(taxdump)], input="\n".join(lines) + "\n",
                          capture_output=True, text=True)
     if out.returncode:
         raise ToolError(f"taxonkit failed: {out.stderr[-1000:]}")
     return [l.split("\t") for l in out.stdout.splitlines()]
 
 
+@tracked("classify")
 def run_classify(cfg: Config, sampledir: Path, threads: int, force: bool = False) -> None:
     out = sampledir / "classify"
     if step_done(out) and not force:

@@ -6,6 +6,7 @@ from pathlib import Path
 
 from ..config import Config
 from ..logging import event
+from ..provenance import tracked
 from ..runner import ToolError, mark_done, run, step_done
 
 
@@ -50,6 +51,7 @@ def length_stats(lengths: list[int]) -> dict:
             "max": max(lengths, default=0)}
 
 
+@tracked("qc")
 def run_qc(cfg: Config, sampledir: Path, reads: list[Path] | None, threads: int,
            force: bool = False) -> None:
     out = sampledir / "qc"

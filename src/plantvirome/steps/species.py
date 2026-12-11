@@ -24,6 +24,7 @@ from pathlib import Path
 
 from ..config import Config, Species
 from ..logging import event
+from ..provenance import tracked
 from ..runner import ToolError, mark_done, run, step_done
 from .assemble import read_fasta
 
@@ -107,6 +108,7 @@ def read_refs(path: Path, component: str | None = None) -> dict[str, dict]:
     return refs
 
 
+@tracked("species")
 def run_species(cfg: Config, sampledir: Path, threads: int, force: bool = False) -> None:
     out = sampledir / "species"
     if step_done(out) and not force:

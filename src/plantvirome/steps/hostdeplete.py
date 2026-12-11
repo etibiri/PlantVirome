@@ -10,6 +10,7 @@ from pathlib import Path
 
 from ..config import Config
 from ..logging import event
+from ..provenance import tracked
 from ..runner import mark_done, run, step_done
 
 
@@ -45,6 +46,7 @@ def split_fastq(src: Path, hosts: set[str], nonhost: Path, host: Path) -> tuple[
     return counts[0], counts[1]
 
 
+@tracked("hostdeplete")
 def run_hostdeplete(cfg: Config, sampledir: Path, threads: int, force: bool = False) -> None:
     out = sampledir / "hostdeplete"
     if step_done(out) and not force:

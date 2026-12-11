@@ -123,3 +123,4 @@ nav:
       - Dependencies: reference/dependencies.md
       - Exit status and logs: reference/exit-status.md
       - Environment diagnostics: reference/doctor.md
+      - Analysis provenance: reference/provenance.md

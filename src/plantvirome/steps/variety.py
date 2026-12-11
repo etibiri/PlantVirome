@@ -18,6 +18,7 @@ from pathlib import Path
 
 from ..config import Config
 from ..logging import event
+from ..provenance import tracked
 from ..runner import mark_done, run, step_done
 from .assemble import read_fasta
 
@@ -58,6 +59,7 @@ def depth_array(diff: dict[int, int], length: int) -> list[int]:
     return out
 
 
+@tracked("variety")
 def run_variety(cfg: Config, sampledir: Path, threads: int, force: bool = False) -> None:
     out = sampledir / "variety"
     if step_done(out) and not force:

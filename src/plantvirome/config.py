@@ -277,7 +277,18 @@ class Slurm(_Strict):
         return self
 
 
+class Provenance(_Strict):
+    enabled: bool = True
+    fingerprint_mode: Literal["none", "fast", "sha256"] = "fast"
+    record_commands: bool = True
+    record_environment: bool = True
+    record_inputs: bool = True
+    record_outputs: bool = True
+    record_databases: bool = True
+
+
 class Config(_Strict):
+    provenance: Provenance = Provenance()
     host: Host = Host()
     databases: dict[str, Path] = {}
     qc: QC = QC()

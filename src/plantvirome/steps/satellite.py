@@ -25,6 +25,7 @@ from pathlib import Path
 
 from ..config import Config, Species
 from ..logging import event
+from ..provenance import tracked
 from ..runner import mark_done, run, step_done
 from .assemble import read_fasta
 from .species import call, parse_paf, read_refs, reference_origin
@@ -49,6 +50,7 @@ def protein_hints(classify_tsv: Path) -> dict[str, str]:
                 if SAT_LINEAGE.search(r["lineage"] + " " + r["name"])}
 
 
+@tracked("satellite")
 def run_satellite(cfg: Config, sampledir: Path, threads: int, force: bool = False) -> None:
     out = sampledir / "satellite"
     if step_done(out) and not force:

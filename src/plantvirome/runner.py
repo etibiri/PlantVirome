@@ -5,6 +5,7 @@ import time
 from pathlib import Path
 
 from .logging import event
+from .provenance import capture_subprocess
 
 
 class ToolError(RuntimeError):
@@ -24,7 +25,7 @@ def run(cmd: list[str], *, stdout: Path | None = None, cwd: Path | None = None) 
     start = time.monotonic()
     out = open(stdout, "w") if stdout else None
     try:
-        proc = subprocess.run([str(c) for c in cmd], stdout=out, stderr=subprocess.PIPE,
+        proc = capture_subprocess([str(c) for c in cmd], stdout=out, stderr=subprocess.PIPE,
                               text=True, cwd=cwd)
     finally:
         if out:

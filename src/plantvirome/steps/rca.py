@@ -18,6 +18,7 @@ from pathlib import Path
 
 from ..config import Config
 from ..logging import event
+from ..provenance import tracked
 from ..runner import mark_done, run, step_done
 
 
@@ -44,6 +45,7 @@ def classify(regs: list[dict], min_cover: float) -> str:
     return "clean" if (r["end"] - r["start"]) / r["readlen"] >= min_cover else "partial"
 
 
+@tracked("rca")
 def run_rca(cfg: Config, sampledir: Path, threads: int, force: bool = False) -> None:
     out = sampledir / "rca"
     if step_done(out) and not force:

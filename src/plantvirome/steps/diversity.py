@@ -20,6 +20,7 @@ from scipy.spatial.distance import pdist, squareform
 
 from ..config import Config
 from ..logging import event
+from ..provenance import tracked
 from ..runner import ToolError, mark_done, run, step_done
 from .assemble import read_fasta
 
@@ -126,6 +127,7 @@ def write_contamination(path: Path, samples, blanks, real, ids, votu, contigs, d
                      f"{'possible_contamination' if sample_ratio < ratio else 'ok'}\n")
 
 
+@tracked("diversity")
 def run_diversity(cfg: Config, outdir: Path, samples: list[str] | None, threads: int,
                   force: bool = False) -> None:
     out = outdir / "cohort" / "diversity"

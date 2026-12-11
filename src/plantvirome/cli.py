@@ -131,6 +131,32 @@ def doctor(
 
 
 @app.command()
+def provenance(
+    outdir: Path = typer.Option(Path("results"), help="Pipeline output directory."),
+    sample: str = typer.Option(None, help="Sample name; omit for cohort records."),
+    step: str = typer.Option(None, help="One canonical pipeline step."),
+    json_output: bool = typer.Option(False, "--json", help="Emit machine-readable records."),
+) -> None:
+    """Read historical provenance attempts; never recalculate pipeline results."""
+    import json
+    from .provenance import records
+    try:
+        rows = records(outdir, sample, step)
+    except (ValueError, OSError, KeyError, TypeError) as exc:
+        typer.echo(f"Cannot read provenance: {exc}", err=True)
+        raise typer.Exit(2) from None
+    if json_output:
+        typer.echo(json.dumps(rows, indent=2))
+    else:
+        for row in rows:
+            typer.echo(f"{row['step']}\t{row['status']}\t{row['started_at']}\t{row['attempt_id']}")
+        if not rows:
+            typer.echo("No provenance records found; legacy results may not have provenance.")
+    if not rows:
+        raise typer.Exit(1)
+
+
+@app.command()
 def submit(
     config: Path = typer.Option(..., exists=True),
     outdir: Path = typer.Option(Path("results")),
@@ -309,8 +335,10 @@ def run(
     wanted = steps.split(",")
     if set(wanted) - set(STEPS):
         raise typer.BadParameter(f"unknown steps: {sorted(set(wanted) - set(STEPS))}")
-    for step in sorted(wanted, key=STEPS.index):
-        todo[step]()
+    from .provenance import run_context
+    with run_context():
+        for step in sorted(wanted, key=STEPS.index):
+            todo[step]()
 
 
 @app.command("download-db")

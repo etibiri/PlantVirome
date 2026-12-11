@@ -39,6 +39,7 @@ from pathlib import Path
 
 from ..config import Assemble, Config
 from ..logging import event
+from ..provenance import tracked
 from ..runner import ToolError, mark_done, run, step_done
 from .rca import parse_tidehunter
 
@@ -276,6 +277,7 @@ def medaka_polish(contigs: list[str], reads: Path, model: str, threads: int, wor
     return out
 
 
+@tracked("assemble")
 def run_assemble(cfg: Config, sampledir: Path, threads: int, force: bool = False) -> None:
     out = sampledir / "assemble"
     if step_done(out) and not force:

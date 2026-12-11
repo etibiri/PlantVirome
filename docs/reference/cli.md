@@ -73,6 +73,21 @@ Inspect dependencies, configured resources and the execution environment.
 plantvirome doctor --help
 ```
 
+## provenance
+
+Read historical provenance attempts; never recalculate pipeline results.
+
+| Argument / option | Python type | Default / requirement | Description |
+|---|---|---|---|
+| `--outdir` | `Path` | `results` | Pipeline output directory. |
+| `--sample` | `str` | `None` | Sample name; omit for cohort records. |
+| `--step` | `str` | `None` | One canonical pipeline step. |
+| `--json` | `bool` | `False` | Emit machine-readable records. |
+
+```bash
+plantvirome provenance --help
+```
+
 ## submit
 
 Generate Slurm scripts (and submit them unless --dry-run).
