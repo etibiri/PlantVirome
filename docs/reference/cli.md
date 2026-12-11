@@ -15,7 +15,7 @@ Repeated options accept one value per occurrence. Boolean options below show the
 
 For `run`, the default step list excludes `diversity`; `submit` includes every canonical step. Explicit `--steps` values are comma-separated without spaces. The scheduler sorts these into canonical order, but does not insert omitted prerequisites.
 
-The default input when `--reads` is omitted is `<outdir>/<sample>/input/`. `--force` does not invalidate downstream markers. `genbank --threads` is declared but not forwarded in this implementation; its CheckV call uses YAML `threads`.
+The default input when `--reads` is omitted is `<outdir>/<sample>/input/`. `--force` does not invalidate downstream markers. `genbank --threads` overrides YAML threads for CheckV and reference-protein annotation, including when invoked through `run`.
 
 ## Global options
 
@@ -44,11 +44,13 @@ plantvirome presets --help
 
 ## validate-config
 
-Validate a YAML configuration file.
+Validate YAML schema and, optionally, configured input paths.
 
 | Argument / option | Python type | Default / requirement | Description |
 |---|---|---|---|
 | `CONFIG` | `Path` | `required` | YAML configuration file |
+| `--check-paths` | `bool` | `False` | Check configured input files and directories. |
+| `--steps` | `str &#124; None` | `None` | Comma-separated steps; also check required database keys. |
 
 ```bash
 plantvirome validate-config --help
@@ -80,7 +82,7 @@ Adapter trimming, length/quality filtering and read statistics.
 | `--outdir` | `Path` | `results` | Output directory |
 | `--sample` | `str` | `required` | Sample identifier |
 | `--reads` | `list[Path]` | `None` | FASTQ(.gz) files or directories; default: <outdir>/<sample>/input/*.fastq* |
-| `--threads` | `int` | `YAML threads (except genbank)` | CPU threads |
+| `--threads` | `int` | `YAML threads` | CPU threads |
 | `--force` | `bool` | `False` | Re-run even if already done. |
 
 ```bash
@@ -96,7 +98,7 @@ Split reads into host / non-host using the configured host panel.
 | `--config` | `Path` | `required` | YAML configuration file |
 | `--outdir` | `Path` | `results` | Output directory |
 | `--sample` | `str` | `required` | Sample identifier |
-| `--threads` | `int` | `YAML threads (except genbank)` | CPU threads |
+| `--threads` | `int` | `YAML threads` | CPU threads |
 | `--force` | `bool` | `False` | Re-run even if already done. |
 
 ```bash
@@ -112,7 +114,7 @@ Split RCA concatemers into unit consensus sequences and flag chimeric reads.
 | `--config` | `Path` | `required` | YAML configuration file |
 | `--outdir` | `Path` | `results` | Output directory |
 | `--sample` | `str` | `required` | Sample identifier |
-| `--threads` | `int` | `YAML threads (except genbank)` | CPU threads |
+| `--threads` | `int` | `YAML threads` | CPU threads |
 | `--force` | `bool` | `False` | Re-run even if already done. |
 
 ```bash
@@ -128,7 +130,7 @@ De novo assembly of RCA unit consensus sequences, with circularity check.
 | `--config` | `Path` | `required` | YAML configuration file |
 | `--outdir` | `Path` | `results` | Output directory |
 | `--sample` | `str` | `required` | Sample identifier |
-| `--threads` | `int` | `YAML threads (except genbank)` | CPU threads |
+| `--threads` | `int` | `YAML threads` | CPU threads |
 | `--force` | `bool` | `False` | Re-run even if already done. |
 
 ```bash
@@ -144,7 +146,7 @@ Taxonomic assignment of contigs (DIAMOND blastx + LCA).
 | `--config` | `Path` | `required` | YAML configuration file |
 | `--outdir` | `Path` | `results` | Output directory |
 | `--sample` | `str` | `required` | Sample identifier |
-| `--threads` | `int` | `YAML threads (except genbank)` | CPU threads |
+| `--threads` | `int` | `YAML threads` | CPU threads |
 | `--force` | `bool` | `False` | Re-run even if already done. |
 
 ```bash
@@ -160,7 +162,7 @@ Map reads to contigs: depth, breadth, relative abundance, chimera check.
 | `--config` | `Path` | `required` | YAML configuration file |
 | `--outdir` | `Path` | `results` | Output directory |
 | `--sample` | `str` | `required` | Sample identifier |
-| `--threads` | `int` | `YAML threads (except genbank)` | CPU threads |
+| `--threads` | `int` | `YAML threads` | CPU threads |
 | `--force` | `bool` | `False` | Re-run even if already done. |
 
 ```bash
@@ -176,7 +178,7 @@ Cohort step: vOTU table, alpha and beta diversity, PCoA.
 | `--config` | `Path` | `required` | YAML configuration file |
 | `--outdir` | `Path` | `results` | Output directory |
 | `--sample` | `list[str]` | `all completed abundance samples` | Default: every <outdir>/*/abundance/.done |
-| `--threads` | `int` | `YAML threads (except genbank)` | CPU threads |
+| `--threads` | `int` | `YAML threads` | CPU threads |
 | `--force` | `bool` | `False` | Re-run even if already done. |
 
 ```bash
@@ -205,7 +207,7 @@ Contig QC, origin rotation, ORF annotation and GenBank-ready files.
 | `--config` | `Path` | `required` | YAML configuration file |
 | `--outdir` | `Path` | `results` | Output directory |
 | `--sample` | `str` | `required` | Sample identifier |
-| `--threads` | `int` | `YAML threads (except genbank)` | CPU threads |
+| `--threads` | `int` | `YAML threads` | CPU threads |
 | `--force` | `bool` | `False` | Re-run even if already done. |
 
 ```bash
@@ -221,7 +223,7 @@ Host variety markers: organelle variants and coverage (partial by design).
 | `--config` | `Path` | `required` | YAML configuration file |
 | `--outdir` | `Path` | `results` | Output directory |
 | `--sample` | `str` | `required` | Sample identifier |
-| `--threads` | `int` | `YAML threads (except genbank)` | CPU threads |
+| `--threads` | `int` | `YAML threads` | CPU threads |
 | `--force` | `bool` | `False` | Re-run even if already done. |
 
 ```bash
@@ -239,7 +241,7 @@ Run steps locally, in order, for one sample.
 | `--sample` | `str` | `required` | Sample identifier |
 | `--reads` | `list[Path]` | `None` | FASTQ(.gz) files or directories for qc. |
 | `--steps` | `str` | `qc, hostdeplete, rca, assemble, classify, species, satellite, abundance, genbank, variety` | Comma-separated; add `diversity` to also run the cohort step (on this sample plus nothing else: use `diversity` for a cohort). |
-| `--threads` | `int` | `YAML threads (except genbank)` | CPU threads |
+| `--threads` | `int` | `YAML threads` | CPU threads |
 | `--force` | `bool` | `False` | Repeat selected completed step(s) |
 
 ```bash
@@ -269,7 +271,7 @@ Species assignment of contigs by nucleotide identity to reference genomes.
 | `--config` | `Path` | `required` | YAML configuration file |
 | `--outdir` | `Path` | `results` | Output directory |
 | `--sample` | `str` | `required` | Sample identifier |
-| `--threads` | `int` | `YAML threads (except genbank)` | CPU threads |
+| `--threads` | `int` | `YAML threads` | CPU threads |
 | `--force` | `bool` | `False` | Re-run even if already done. |
 
 ```bash
@@ -285,7 +287,7 @@ Detect satellite DNAs (alpha-, betasatellites ...) among the contigs.
 | `--config` | `Path` | `required` | YAML configuration file |
 | `--outdir` | `Path` | `results` | Output directory |
 | `--sample` | `str` | `required` | Sample identifier |
-| `--threads` | `int` | `YAML threads (except genbank)` | CPU threads |
+| `--threads` | `int` | `YAML threads` | CPU threads |
 | `--force` | `bool` | `False` | Re-run even if already done. |
 
 ```bash

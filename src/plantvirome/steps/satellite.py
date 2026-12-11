@@ -77,9 +77,9 @@ def run_satellite(cfg: Config, sampledir: Path, threads: int, force: bool = Fals
         hits, pieces = parse_paf(paf, {k: len(v) for k, v in sub.items()}, ref_lengths)
         fa.unlink()
         paf.unlink()
-        sp = Species(species_threshold=g.species_threshold or 2.0, min_cover=s.min_cover,
+        sp = Species(species_threshold=g.species_threshold if g.species_threshold is not None else 1.0, min_cover=s.min_cover,
                      min_partial_cover=s.min_partial_cover, min_ref_cover=s.min_ref_cover,
-                     borderline_margin=s.borderline_margin)
+                     borderline_margin=s.borderline_margin if g.species_threshold is not None else 0.0)
         for contig, seq in sub.items():
             c = call(hits.get(contig, {}), refs, sp)
             if c["call"] == "no_reference_match":

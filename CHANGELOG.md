@@ -21,6 +21,17 @@ The format is based on Keep a Changelog, and this project follows Semantic Versi
 
 - The existing `plantvirome version` command remains supported.
 
+### Fixed
+
+- Honor CLI thread overrides in GenBank processing and reject non-positive CLI thread counts.
+- Reject out-of-range numeric configuration values and inconsistent ranges.
+- Preserve satellite screening without a species threshold under stricter validation.
+- Reject non-mapping YAML documents rather than silently replacing falsey values with defaults.
+
+### Added (configuration preflight)
+
+- Optional `validate-config --check-paths` and `--steps` checks for input paths and required database keys.
+
 ## [0.1.2] — 2026-12-09
 
 ### Added

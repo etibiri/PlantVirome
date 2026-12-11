@@ -4,7 +4,7 @@ from pathlib import Path
 import typer
 
 from . import __version__
-from .config import COHORT_STEPS, STEPS, load_config
+from .config import COHORT_STEPS, STEPS, check_config_paths, load_config
 from .logging import setup_logging
 from .steps import hostdeplete as hostdeplete_step
 from .steps import assemble as assemble_step
@@ -71,9 +71,31 @@ def presets() -> None:
 
 
 @app.command("validate-config")
-def validate_config(config: Path = typer.Argument(..., exists=True)) -> None:
-    """Validate a YAML configuration file."""
-    load_config(config)
+def validate_config(
+    config: Path = typer.Argument(..., exists=True),
+    check_paths: bool = typer.Option(False, "--check-paths", help="Check configured input files and directories."),
+    steps: str | None = typer.Option(None, "--steps", help="Comma-separated steps; also check required database keys."),
+) -> None:
+    """Validate YAML schema and, optionally, configured input paths."""
+    import yaml
+
+    try:
+        cfg = load_config(config)
+    except (ValueError, OSError, yaml.YAMLError) as exc:
+        typer.echo(f"Invalid configuration: {exc}", err=True)
+        raise typer.Exit(1) from None
+    selected = None
+    if steps is not None:
+        selected = [s.strip() for s in steps.split(",")]
+        unknown = set(selected) - set(STEPS)
+        if unknown:
+            raise typer.BadParameter(f"Unknown steps: {sorted(unknown)}", param_hint="--steps")
+    if check_paths or selected is not None:
+        errors = check_config_paths(cfg, selected)
+        if errors:
+            for error in errors:
+                typer.echo(error, err=True)
+            raise typer.Exit(1)
     typer.echo("OK")
 
 
@@ -102,7 +124,7 @@ def qc(
     sample: str = typer.Option(...),
     reads: list[Path] = typer.Option(None, help="FASTQ(.gz) files or directories; "
                                      "default: <outdir>/<sample>/input/*.fastq*"),
-    threads: int = typer.Option(None),
+    threads: int = typer.Option(None, min=1),
     force: bool = typer.Option(False, help="Re-run even if already done."),
 ) -> None:
     """Adapter trimming, length/quality filtering and read statistics."""
@@ -115,7 +137,7 @@ def hostdeplete(
     config: Path = typer.Option(..., exists=True),
     outdir: Path = typer.Option(Path("results")),
     sample: str = typer.Option(...),
-    threads: int = typer.Option(None),
+    threads: int = typer.Option(None, min=1),
     force: bool = typer.Option(False, help="Re-run even if already done."),
 ) -> None:
     """Split reads into host / non-host using the configured host panel."""
@@ -128,7 +150,7 @@ def rca(
     config: Path = typer.Option(..., exists=True),
     outdir: Path = typer.Option(Path("results")),
     sample: str = typer.Option(...),
-    threads: int = typer.Option(None),
+    threads: int = typer.Option(None, min=1),
     force: bool = typer.Option(False, help="Re-run even if already done."),
 ) -> None:
     """Split RCA concatemers into unit consensus sequences and flag chimeric reads."""
@@ -141,7 +163,7 @@ def assemble(
     config: Path = typer.Option(..., exists=True),
     outdir: Path = typer.Option(Path("results")),
     sample: str = typer.Option(...),
-    threads: int = typer.Option(None),
+    threads: int = typer.Option(None, min=1),
     force: bool = typer.Option(False, help="Re-run even if already done."),
 ) -> None:
     """De novo assembly of RCA unit consensus sequences, with circularity check."""
@@ -154,7 +176,7 @@ def classify(
     config: Path = typer.Option(..., exists=True),
     outdir: Path = typer.Option(Path("results")),
     sample: str = typer.Option(...),
-    threads: int = typer.Option(None),
+    threads: int = typer.Option(None, min=1),
     force: bool = typer.Option(False, help="Re-run even if already done."),
 ) -> None:
     """Taxonomic assignment of contigs (DIAMOND blastx + LCA)."""
@@ -167,7 +189,7 @@ def abundance(
     config: Path = typer.Option(..., exists=True),
     outdir: Path = typer.Option(Path("results")),
     sample: str = typer.Option(...),
-    threads: int = typer.Option(None),
+    threads: int = typer.Option(None, min=1),
     force: bool = typer.Option(False, help="Re-run even if already done."),
 ) -> None:
     """Map reads to contigs: depth, breadth, relative abundance, chimera check."""
@@ -181,7 +203,7 @@ def diversity(
     outdir: Path = typer.Option(Path("results")),
     sample: list[str] = typer.Option(None, "--sample",
                                      help="Default: every <outdir>/*/abundance/.done"),
-    threads: int = typer.Option(None),
+    threads: int = typer.Option(None, min=1),
     force: bool = typer.Option(False, help="Re-run even if already done."),
 ) -> None:
     """Cohort step: vOTU table, alpha and beta diversity, PCoA."""
@@ -203,12 +225,12 @@ def genbank(
     config: Path = typer.Option(..., exists=True),
     outdir: Path = typer.Option(Path("results")),
     sample: str = typer.Option(...),
-    threads: int = typer.Option(None),
+    threads: int = typer.Option(None, min=1),
     force: bool = typer.Option(False, help="Re-run even if already done."),
 ) -> None:
     """Contig QC, origin rotation, ORF annotation and GenBank-ready files."""
     cfg = load_config(config)
-    genbank_step.run_genbank(cfg, outdir / sample, force)
+    genbank_step.run_genbank(cfg.model_copy(update={"threads": threads or cfg.threads}), outdir / sample, force)
 
 
 @app.command()
@@ -216,7 +238,7 @@ def variety(
     config: Path = typer.Option(..., exists=True),
     outdir: Path = typer.Option(Path("results")),
     sample: str = typer.Option(...),
-    threads: int = typer.Option(None),
+    threads: int = typer.Option(None, min=1),
     force: bool = typer.Option(False, help="Re-run even if already done."),
 ) -> None:
     """Host variety markers: organelle variants and coverage (partial by design)."""
@@ -233,7 +255,7 @@ def run(
     steps: str = typer.Option(",".join(s for s in STEPS if s not in COHORT_STEPS),
                               help="Comma-separated; add `diversity` to also run the cohort step "
                                    "(on this sample plus nothing else: use `diversity` for a cohort)."),
-    threads: int = typer.Option(None),
+    threads: int = typer.Option(None, min=1),
     force: bool = typer.Option(False),
 ) -> None:
     """Run steps locally, in order, for one sample."""
@@ -250,7 +272,7 @@ def run(
         "satellite": lambda: satellite_step.run_satellite(cfg, sd, threads, force),
         "abundance": lambda: abundance_step.run_abundance(cfg, sd, threads, force),
         "diversity": lambda: diversity_step.run_diversity(cfg, outdir, [sample], threads, force),
-        "genbank": lambda: genbank_step.run_genbank(cfg, sd, force),
+        "genbank": lambda: genbank_step.run_genbank(cfg.model_copy(update={"threads": threads}), sd, force),
         "variety": lambda: variety_step.run_variety(cfg, sd, threads, force),
     }
     wanted = steps.split(",")
@@ -263,7 +285,7 @@ def run(
 @app.command("download-db")
 def download_db(
     outdir: Path = typer.Option(Path("db"), help="Where to write the database."),
-    threads: int = typer.Option(4),
+    threads: int = typer.Option(4, min=1),
     keep_raw: bool = typer.Option(False, help="Keep downloaded files (they are ~250 MB)."),
 ) -> None:
     """Download NCBI RefSeq viral proteins + taxdump and build the DIAMOND database."""
@@ -280,7 +302,7 @@ def species(
     config: Path = typer.Option(..., exists=True),
     outdir: Path = typer.Option(Path("results")),
     sample: str = typer.Option(...),
-    threads: int = typer.Option(None),
+    threads: int = typer.Option(None, min=1),
     force: bool = typer.Option(False, help="Re-run even if already done."),
 ) -> None:
     """Species assignment of contigs by nucleotide identity to reference genomes."""
@@ -293,7 +315,7 @@ def satellite(
     config: Path = typer.Option(..., exists=True),
     outdir: Path = typer.Option(Path("results")),
     sample: str = typer.Option(...),
-    threads: int = typer.Option(None),
+    threads: int = typer.Option(None, min=1),
     force: bool = typer.Option(False, help="Re-run even if already done."),
 ) -> None:
     """Detect satellite DNAs (alpha-, betasatellites ...) among the contigs."""
@@ -314,9 +336,9 @@ def annotate(
     fasta: Path = typer.Argument(..., exists=True, help="Genome contigs (any FASTA)."),
     proteins: Path = typer.Option(..., exists=True, help="refs.faa from download-refs / download-proteins."),
     outdir: Path = typer.Option(Path("annotation")),
-    threads: int = typer.Option(4),
-    min_aa: int = typer.Option(60, help="Shortest ORF called."),
-    expect_min_aa: int = typer.Option(100, help="Reference proteins shorter than this are not required."),
+    threads: int = typer.Option(4, min=1),
+    min_aa: int = typer.Option(60, min=1, help="Shortest ORF called."),
+    expect_min_aa: int = typer.Option(100, min=1, help="Reference proteins shorter than this are not required."),
 ) -> None:
     """Name genes by homology to reference proteins and check each genome for missing/truncated genes."""
     annotate_step.run_annotate(fasta, proteins, outdir, threads, min_aa, expect_min_aa)

@@ -76,4 +76,4 @@ satellite:
 
 This illustrative size window is for small deltasatellite candidates; tune it for the target group and verify the threshold. Build the appropriate reference database first. Without groups the step is skipped. Protein-only screening cannot reliably capture noncoding satellites.
 
-`validate-config` validates schema, not the presence or integrity of every database, nor the appropriateness of scientific thresholds. See [Databases](../getting-started/databases.md) and [Assembly strategies](assembly-strategies.md).
+`validate-config` validates the schema by default. Use `plantvirome validate-config config.yaml --check-paths` to check configured input paths, or `--steps classify,assemble` to also require applicable database keys. Neither mode validates database content, executable availability or the biological appropriateness of thresholds. See [Databases](../getting-started/databases.md) and [Assembly strategies](assembly-strategies.md).
