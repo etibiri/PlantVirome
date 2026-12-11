@@ -100,6 +100,37 @@ def validate_config(
 
 
 @app.command()
+def doctor(
+    config: Path = typer.Option(None, "--config", help="Optional YAML configuration."),
+    steps: str = typer.Option(None, "--steps", help="Comma-separated pipeline steps."),
+    json_output: bool = typer.Option(False, "--json", help="Emit machine-readable JSON."),
+    strict: bool = typer.Option(False, "--strict", help="Treat warnings as failures."),
+    slurm: bool = typer.Option(False, "--slurm", help="Require sbatch on PATH."),
+    disk_path: Path = typer.Option(Path("."), "--disk-path", help="Path used for disk-space inspection."),
+) -> None:
+    """Inspect dependencies, configured resources and the execution environment."""
+    import json
+    import yaml
+    from .doctor import diagnose, exit_code, render
+
+    try:
+        cfg = load_config(config) if config is not None else None
+        selected = [s.strip() for s in steps.split(",")] if steps is not None else None
+        report = diagnose(cfg, selected, slurm, disk_path)
+    except (ValueError, OSError, yaml.YAMLError) as exc:
+        if json_output:
+            typer.echo(json.dumps({"schema_version": 1, "error": str(exc), "exit_code": 2}))
+        else:
+            typer.echo(f"Invalid diagnostic request: {exc}", err=True)
+        raise typer.Exit(2) from None
+    code = exit_code(report, strict)
+    report["exit_code"] = code
+    report["strict"] = strict
+    typer.echo(json.dumps(report, indent=2) if json_output else render(report))
+    raise typer.Exit(code)
+
+
+@app.command()
 def submit(
     config: Path = typer.Option(..., exists=True),
     outdir: Path = typer.Option(Path("results")),

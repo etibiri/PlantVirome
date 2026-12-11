@@ -56,6 +56,23 @@ Validate YAML schema and, optionally, configured input paths.
 plantvirome validate-config --help
 ```
 
+## doctor
+
+Inspect dependencies, configured resources and the execution environment.
+
+| Argument / option | Python type | Default / requirement | Description |
+|---|---|---|---|
+| `--config` | `Path` | `None` | Optional YAML configuration. |
+| `--steps` | `str` | `None` | Comma-separated pipeline steps. |
+| `--json` | `bool` | `False` | Emit machine-readable JSON. |
+| `--strict` | `bool` | `False` | Treat warnings as failures. |
+| `--slurm` | `bool` | `False` | Require sbatch on PATH. |
+| `--disk-path` | `Path` | `.` | Path used for disk-space inspection. |
+
+```bash
+plantvirome doctor --help
+```
+
 ## submit
 
 Generate Slurm scripts (and submit them unless --dry-run).

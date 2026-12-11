@@ -122,3 +122,4 @@ nav:
       - Algorithms: reference/algorithms.md
       - Dependencies: reference/dependencies.md
       - Exit status and logs: reference/exit-status.md
+      - Environment diagnostics: reference/doctor.md
