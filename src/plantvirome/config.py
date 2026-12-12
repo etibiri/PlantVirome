@@ -277,6 +277,35 @@ class Slurm(_Strict):
         return self
 
 
+class Cache(_Strict):
+    """Smart cache configuration, independent of provenance."""
+
+    enabled: bool = True
+
+    # Fast mode uses metadata, not a content checksum.
+    fingerprint_mode: Literal["fast", "sha256"] = "fast"
+
+    # Legacy .done markers cannot establish cache validity.
+    legacy_policy: Literal["rebuild", "error"] = "rebuild"
+
+    # Verify retained outputs before accepting a cache hit.
+    verify_outputs: bool = True
+
+
+class Locking(_Strict):
+    """Inter-process execution locking configuration."""
+
+    timeout_seconds: float | None = Field(
+        default=3600.0,
+        ge=0,
+    )
+
+    poll_interval_seconds: float = Field(
+        default=0.2,
+        gt=0,
+    )
+
+
 class Provenance(_Strict):
     enabled: bool = True
     fingerprint_mode: Literal["none", "fast", "sha256"] = "fast"
@@ -288,6 +317,8 @@ class Provenance(_Strict):
 
 
 class Config(_Strict):
+    cache: Cache = Cache()
+    locking: Locking = Locking()
     provenance: Provenance = Provenance()
     host: Host = Host()
     databases: dict[str, Path] = {}

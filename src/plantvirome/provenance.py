@@ -169,11 +169,38 @@ def snapshot(paths, mode):
 
 
 def output_files(out):
-    # Only retained files, not deleted intermediates. Exclude provenance and cache marker.
+    """Return retained scientific files, excluding execution metadata."""
+
+    out = Path(out)
+
     if not out.is_dir():
         return []
-    return sorted(p for p in out.rglob('*') if p.is_file() and
-                  not any(x in {'.provenance','.done','provenance.json'} or x.startswith('.prov-') for x in p.relative_to(out).parts))
+
+    excluded_names = {
+        ".provenance",
+        ".done",
+        "provenance.json",
+        ".cache.json",
+        ".cache.lock",
+        ".execution.lock",
+        ".quarantine",
+    }
+
+    excluded_prefixes = (
+        ".prov-",
+        ".cache-tmp-",
+        ".done-tmp-",
+    )
+
+    return sorted(
+        p for p in out.rglob("*")
+        if p.is_file()
+        and not any(
+            part in excluded_names
+            or part.startswith(excluded_prefixes)
+            for part in p.relative_to(out).parts
+        )
+    )
 
 
 def tracked(step):
