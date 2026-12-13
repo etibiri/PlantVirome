@@ -30,6 +30,13 @@ OWNED_OUTPUTS: dict[str, tuple[str, ...]] = {
         "trimmed.fastq.gz",
         "reads.qc.fastq",
     ),
+    "hostdeplete": (
+        "reads.nonhost.fastq.gz",
+        "reads.host.fastq.gz",
+        "stats.json",
+        "host_panel.fa",
+        "host.paf",
+    ),
 }
 
 

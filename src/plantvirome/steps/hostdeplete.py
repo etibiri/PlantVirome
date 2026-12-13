@@ -10,8 +10,9 @@ from pathlib import Path
 
 from ..config import Config
 from ..logging import event
-from ..provenance import tracked
-from ..runner import mark_done, run, step_done
+from ..runner import run
+from ..software_identity import build_software_identity
+from ..transactional import transactional
 
 
 def host_read_ids(paf: Path, min_cov: float, min_identity: float) -> set[str]:
@@ -46,12 +47,12 @@ def split_fastq(src: Path, hosts: set[str], nonhost: Path, host: Path) -> tuple[
     return counts[0], counts[1]
 
 
-@tracked("hostdeplete")
+@transactional(
+    "hostdeplete",
+    software_provider=build_software_identity,
+)
 def run_hostdeplete(cfg: Config, sampledir: Path, threads: int, force: bool = False) -> None:
     out = sampledir / "hostdeplete"
-    if step_done(out) and not force:
-        event("hostdeplete skipped (done)", sample=sampledir.name)
-        return
     out.mkdir(parents=True, exist_ok=True)
     reads = sampledir / "qc" / "reads.qc.fastq.gz"
     nonhost, host = out / "reads.nonhost.fastq.gz", out / "reads.host.fastq.gz"
@@ -81,4 +82,3 @@ def run_hostdeplete(cfg: Config, sampledir: Path, threads: int, force: bool = Fa
              "host_fraction": round(n_host / max(1, n_host + n_nonhost), 3)}
     (out / "stats.json").write_text(json.dumps(stats, indent=2))
     event("hostdeplete stats", sample=sampledir.name, **stats)
-    mark_done(out)
