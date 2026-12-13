@@ -6,8 +6,9 @@ from pathlib import Path
 
 from ..config import Config
 from ..logging import event
-from ..provenance import tracked
-from ..runner import ToolError, mark_done, run, step_done
+from ..runner import ToolError, run
+from ..software_identity import build_software_identity
+from ..transactional import transactional
 
 
 def find_reads(paths: list[Path]) -> list[Path]:
@@ -51,13 +52,13 @@ def length_stats(lengths: list[int]) -> dict:
             "max": max(lengths, default=0)}
 
 
-@tracked("qc")
+@transactional(
+    "qc",
+    software_provider=build_software_identity,
+)
 def run_qc(cfg: Config, sampledir: Path, reads: list[Path] | None, threads: int,
            force: bool = False) -> None:
     out = sampledir / "qc"
-    if step_done(out) and not force:
-        event("qc skipped (done)", sample=sampledir.name)
-        return
     out.mkdir(parents=True, exist_ok=True)
     files = find_reads(reads or [sampledir / "input"])
     raw, trimmed, clean = out / "raw.fastq.gz", out / "trimmed.fastq.gz", out / "reads.qc.fastq.gz"
@@ -81,4 +82,3 @@ def run_qc(cfg: Config, sampledir: Path, reads: list[Path] | None, threads: int,
     if not (cfg.assemble.method == "flye" and cfg.assemble.flye_reads == "raw"):
         raw.unlink()
     event("qc stats", sample=sampledir.name, **stats["filtered"])
-    mark_done(out)
