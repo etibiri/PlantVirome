@@ -29,6 +29,12 @@ def render(cfg: Config, step: str, sample: str | None, config_path: Path,
     return "\n".join(lines) + "\n"
 
 
+def _validate_sample(sample: str) -> str:
+    if not sample or sample in {".", ".."} or "/" in sample or "\\" in sample or any(ord(ch) < 32 or ch.isspace() for ch in sample):
+        raise ValueError(f"invalid sample identifier for slurm script: {sample!r}")
+    return sample
+
+
 def write_scripts(cfg: Config, samples: list[str], steps: list[str], config_path: Path,
                   outdir: Path) -> list[tuple[str, str | None, Path]]:
     """Write scripts in execution order; returns (step, sample, path) tuples."""
@@ -39,6 +45,8 @@ def write_scripts(cfg: Config, samples: list[str], steps: list[str], config_path
     logdir = jobdir / "logs"
     logdir.mkdir(parents=True, exist_ok=True)
     scripts = []
+    for s in samples:
+        _validate_sample(s)
     for step in sorted(steps, key=STEPS.index):
         for sample in ([None] if step in COHORT_STEPS else samples):
             path = jobdir / (f"{step}.sh" if sample is None else f"{step}.{sample}.sh")
