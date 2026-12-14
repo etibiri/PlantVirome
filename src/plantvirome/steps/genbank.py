@@ -31,6 +31,11 @@ def satellite_as_species(sat: dict) -> dict:
             "is_satellite": True}
 
 
+def _clean_field(val: object) -> str:
+    s = str(val) if val is not None else ""
+    return "".join(ch for ch in s if ch not in "\r\n\t[]").strip()
+
+
 def revcomp(seq: str) -> str:
     return seq.translate(COMP)[::-1]
 
@@ -258,9 +263,9 @@ def run_genbank(cfg: Config, sampledir: Path, force: bool = False) -> None:
         qc_rows[row][9] = len(orfs)
         if qc_rows[row][8] != "submit":
             continue
-        fsa.append(f">{seqid} " + " ".join(f"[{k}={v}]" for k, v in mods.items()) + f"\n{seq}\n")
+        fsa.append(f">{_clean_field(seqid)} " + " ".join(f"[{_clean_field(k)}={_clean_field(v)}]" for k, v in mods.items()) + f"\n{seq}\n")
         tbl.append(feature_table(seqid, orfs))
-        faa += [f">{seqid}_orf{o['index']}\n{o['protein']}\n" for o in orfs]
+        faa += [f">{_clean_field(seqid)}_orf{o['index']}\n{o['protein']}\n" for o in orfs]
         ann_rows += [[seqid, o["index"], o["begin"], o["end"], o["strand"], len(o["protein"]), o.get("product", ""),
                       f"{o['identity']:.1f}" if "identity" in o else ""] for o in orfs]
     (out / "submission.fsa").write_text("".join(fsa))
@@ -268,10 +273,10 @@ def run_genbank(cfg: Config, sampledir: Path, force: bool = False) -> None:
     (out / "orfs.faa").write_text("".join(faa))
     with open(out / "annotation.tsv", "w") as fh:     # one row per ORF of the submitted contigs
         fh.write("seqid\torf\tbegin\tend\tstrand\taa\tproduct\tidentity\n")
-        fh.writelines("\t".join(map(str, r)) + "\n" for r in ann_rows)
+        fh.writelines("\t".join(_clean_field(x) for x in r) + "\n" for r in ann_rows)
     with open(out / "contigs.qc.tsv", "w") as fh:
         fh.write("contig\tseqid\tlength\tcircular\tn_fraction\tmean_depth\ttier\torganism\t"
                  "status\torfs\treasons\tcheckv_quality\tcheckv_completeness\tcheckv_contamination\tref_proteins\n")
-        fh.writelines("\t".join(map(str, r)) + "\n" for r in qc_rows)
+        fh.writelines("\t".join(_clean_field(x) for x in r) + "\n" for r in qc_rows)
     event("genbank done", sample=sample, submit=len(fsa), total=len(qc_rows))
     mark_done(out)
