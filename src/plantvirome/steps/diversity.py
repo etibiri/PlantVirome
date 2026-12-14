@@ -145,48 +145,58 @@ def run_diversity(cfg: Config, outdir: Path, samples: list[str] | None, threads:
         keep = identified_contigs(outdir / s) if cfg.diversity.exclude_unclassified else None
         with open(outdir / s / "abundance" / "abundance.tsv") as fh:
             for r in csv.DictReader(fh, delimiter="\t"):
+                cname = r["contig"]
                 if (r["detected"] == "True" and int(r["length"]) >= cfg.diversity.min_contig_length
-                        and (keep is None or r["contig"] in keep)):
-                    contigs[r["contig"]] = (s, seqs[r["contig"]])
-                    lengths[r["contig"]] = int(r["length"])
-                    depth[r["contig"]], reads[r["contig"]] = float(r["mean_depth"]), int(r["reads"])
+                        and (keep is None or cname in keep)):
+                    key = (s, cname)
+                    contigs[key] = (s, cname, seqs[cname])
+                    lengths[key] = int(r["length"])
+                    depth[key], reads[key] = float(r["mean_depth"]), int(r["reads"])
     if not contigs:
         raise ToolError("no detected contigs in any sample")
     allfa = out / "all_contigs.fasta"
-    allfa.write_text("".join(f">{c}\n{seq}\n" for c, (_, seq) in contigs.items()))
+    token_to_key = {f"{s}__{cname}": (s, cname) for (s, cname) in contigs}
+    key_to_token = {v: k for k, v in token_to_key.items()}
+    token_lengths = {tok: lengths[k] for tok, k in token_to_key.items()}
+    allfa.write_text("".join(f">{tok}\n{contigs[k][2]}\n" for tok, k in token_to_key.items()))
     paf = out / "all_vs_all.paf"
-    run(["minimap2", "-x", "asm20", "-c", "-X", "-t", threads, allfa, allfa], stdout=paf)
     d = cfg.diversity
-    votu = cluster(paf, lengths, d.cluster_identity, d.cluster_min_cover)
-    paf.unlink()
+    try:
+        run(["minimap2", "-x", "asm20", "-c", "-X", "-t", threads, allfa, allfa], stdout=paf)
+        votu_tok = cluster(paf, token_lengths, d.cluster_identity, d.cluster_min_cover)
+    finally:
+        paf.unlink(missing_ok=True)
+        allfa.unlink(missing_ok=True)
 
+    votu = {token_to_key[tok]: v for tok, v in votu_tok.items()}
     ids = sorted(set(votu.values()))
     col = {s: i for i, s in enumerate(samples)}
     depth_t = np.zeros((len(samples), len(ids)))
     reads_t = np.zeros_like(depth_t)
-    for c, v in votu.items():
-        i, j = col[contigs[c][0]], ids.index(v)
-        depth_t[i, j] += depth[c]
-        reads_t[i, j] += reads[c]
+    for k, v in votu.items():
+        i, j = col[k[0]], ids.index(v)
+        depth_t[i, j] += depth[k]
+        reads_t[i, j] += reads[k]
 
-    rep = {v: max((c for c in votu if votu[c] == v), key=lambda c: lengths[c]) for v in ids}
+    rep = {v: max((k for k in votu if votu[k] == v), key=lambda k: lengths[k]) for v in ids}
     tax = {}
     for s in samples:
         tf = outdir / s / "classify" / "taxonomy.tsv"
         if tf.exists():
             with open(tf) as fh:
-                tax.update({r["contig"]: r for r in csv.DictReader(fh, delimiter="\t")})
+                for r in csv.DictReader(fh, delimiter="\t"):
+                    tax[(s, r["contig"])] = r
     with open(out / "votu_table.tsv", "w") as fh:
         fh.write("votu\trepresentative\tlength\tcontigs\ttaxon\ttier\tlineage\t" + "\t".join(samples) + "\n")
         for j, v in enumerate(ids):
-            t = tax.get(rep[v], {})
-            fh.write(f"{v}\t{rep[v]}\t{lengths[rep[v]]}\t{sum(1 for x in votu.values() if x == v)}\t"
+            rk = rep[v]
+            t = tax.get(rk, {})
+            fh.write(f"{v}\t{rk[1]}\t{lengths[rk]}\t{sum(1 for x in votu.values() if x == v)}\t"
                      f"{t.get('name', 'unclassified')}\t{t.get('tier', 'unclassified')}\t{t.get('lineage', '')}\t"
                      + "\t".join(f"{depth_t[i, j]:.2f}" for i in range(len(samples))) + "\n")
     with open(out / "votus.tsv", "w") as fh:
         fh.write("contig\tvotu\tsample\n")
-        fh.writelines(f"{c}\t{v}\t{contigs[c][0]}\n" for c, v in sorted(votu.items()))
-    allfa.unlink()
+        fh.writelines(f"{k[1]}\t{v}\t{k[0]}\n" for k, v in sorted(votu.items()))
 
     blanks = [i for i, s in enumerate(samples) if s in d.blanks]
     real = [i for i in range(len(samples)) if i not in blanks]     # negative controls are not analysed
