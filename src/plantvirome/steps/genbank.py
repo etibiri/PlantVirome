@@ -173,7 +173,7 @@ def run_genbank(cfg: Config, sampledir: Path, force: bool = False) -> None:
         sat = sats.get(contig)
         if sat and sat["call"] in SAT_CALLS and (not sp or sp["call"] == "no_reference_match"):
             sp = satellite_as_species(sat)      # a satellite: the satellite step names it
-        n_frac = sum(c not in "ACGT" for c in seq) / len(seq)
+        n_frac = (sum(c not in "ACGT" for c in seq) / len(seq)) if seq else 1.0
         depth = float(a.get("mean_depth", 0) or 0)
         # chimeric reads are not assigned to any contig, so compare with all reads touching it
         n_chim, n_reads = int(a.get("chimeric_reads", 0) or 0), int(a.get("reads", 0) or 0)
@@ -224,7 +224,11 @@ def run_genbank(cfg: Config, sampledir: Path, force: bool = False) -> None:
                 if note in ("origin_ok", "origin_approx"):
                     seq = rotated
                 else:    # no usable motif: start where the reference starts
-                    seq = rotate_to_reference(seq, ref_strand, int(sp["ref_origin"]))
+                    try:
+                        ref_orig = int(sp["ref_origin"]) if sp and sp.get("ref_origin") is not None else 0
+                    except (TypeError, ValueError):
+                        ref_orig = 0
+                    seq = rotate_to_reference(seq, ref_strand, ref_orig)
                     note = "origin_from_reference"
                 if note != "origin_ok":
                     notes.append(note)
