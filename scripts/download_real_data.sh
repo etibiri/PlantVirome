@@ -11,7 +11,7 @@ tail -n +2 "$OUT/filereport.tsv" | while IFS=$'\t' read -r run ftp md5; do
   f="$OUT/$(basename "$ftp")"
   if [ -s "$f" ] && [ "$(md5sum "$f" | cut -d' ' -f1)" = "$md5" ]; then echo "[skip] $run"; continue; fi
   echo "[get] $run"
-  curl -fSL -C - "ftp://$ftp" -o "$f"
+  curl -fSL -C - "https://$ftp" -o "$f"
   [ "$(md5sum "$f" | cut -d' ' -f1)" = "$md5" ] || { echo "md5 mismatch: $run" >&2; exit 1; }
 done
 echo "Done: $(ls "$OUT"/*.fastq.gz | wc -l) files"
