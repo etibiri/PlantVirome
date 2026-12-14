@@ -9,6 +9,7 @@ import json
 import re
 import shutil
 import tarfile
+import tempfile
 import time
 import urllib.request
 from pathlib import Path
@@ -27,15 +28,23 @@ def discover_parts(index_html: str) -> list[str]:
     return sorted(set(PART.findall(index_html)))
 
 
-def fetch(url: str, dest: Path) -> None:
+def fetch(url: str, dest: Path, timeout: int = 60) -> None:
     if dest.exists():
         event("already downloaded", file=dest.name)
         return
-    tmp = dest.with_suffix(dest.suffix + ".part")
     event("downloading", url=url)
-    with urllib.request.urlopen(url) as r, open(tmp, "wb") as w:
-        shutil.copyfileobj(r, w, 1 << 20)
-    tmp.rename(dest)
+    tmp_path: Path | None = None
+    try:
+        with urllib.request.urlopen(url, timeout=timeout) as r, tempfile.NamedTemporaryFile(
+            dir=dest.parent, prefix=f".{dest.name}.", suffix=".part", delete=False
+        ) as w:
+            tmp_path = Path(w.name)
+            shutil.copyfileobj(r, w, 1 << 20)
+        tmp_path.replace(dest)
+    except Exception:
+        if tmp_path is not None:
+            tmp_path.unlink(missing_ok=True)
+        raise
 
 
 def gpff_taxids(path: Path):
@@ -84,7 +93,7 @@ def run_download_db(outdir: Path, threads: int, base_url: str = BASE_URL,
                     taxdump_url: str = TAXDUMP_URL) -> Path:
     raw = outdir / "raw"
     raw.mkdir(parents=True, exist_ok=True)
-    with urllib.request.urlopen(base_url) as r:
+    with urllib.request.urlopen(base_url, timeout=60) as r:
         parts = discover_parts(r.read().decode())
     if not parts:
         raise RuntimeError(f"no viral protein files found at {base_url}")
