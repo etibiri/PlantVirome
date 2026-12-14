@@ -18,8 +18,9 @@ from pathlib import Path
 
 from ..config import Config
 from ..logging import event
-from ..provenance import tracked
-from ..runner import mark_done, run, step_done
+from ..runner import run
+from ..software_identity import build_software_identity
+from ..transactional import transactional
 
 
 def parse_tidehunter(path: Path) -> dict[str, list[dict]]:
@@ -45,12 +46,12 @@ def classify(regs: list[dict], min_cover: float) -> str:
     return "clean" if (r["end"] - r["start"]) / r["readlen"] >= min_cover else "partial"
 
 
-@tracked("rca")
+@transactional(
+    "rca",
+    software_provider=build_software_identity,
+)
 def run_rca(cfg: Config, sampledir: Path, threads: int, force: bool = False) -> None:
     out = sampledir / "rca"
-    if step_done(out) and not force:
-        event("rca skipped (done)", sample=sampledir.name)
-        return
     out.mkdir(parents=True, exist_ok=True)
     reads = sampledir / "hostdeplete" / "reads.nonhost.fastq.gz"
     tab = out / "tidehunter.tsv"
@@ -84,4 +85,3 @@ def run_rca(cfg: Config, sampledir: Path, threads: int, force: bool = False) -> 
     (out / "stats.json").write_text(json.dumps(counts, indent=2))
     tab.unlink()
     event("rca stats", sample=sampledir.name, **counts)
-    mark_done(out)

@@ -37,6 +37,13 @@ OWNED_OUTPUTS: dict[str, tuple[str, ...]] = {
         "host_panel.fa",
         "host.paf",
     ),
+    "rca": (
+        "units.fasta",
+        "units.flagged.fasta",
+        "reads.tsv",
+        "stats.json",
+        "tidehunter.tsv",
+    ),
 }
 
 
