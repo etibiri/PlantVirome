@@ -35,7 +35,7 @@ def test_qc_owned_outputs(tmp_path):
 def test_unregistered_step(tmp_path):
 
     assert owned_output_paths(
-        "assemble",
+        "classify",
         tmp_path,
     ) == ()
 

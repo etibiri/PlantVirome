@@ -39,8 +39,9 @@ from pathlib import Path
 
 from ..config import Assemble, Config
 from ..logging import event
-from ..provenance import tracked
-from ..runner import ToolError, mark_done, run, step_done
+from ..software_identity import build_software_identity
+from ..transactional import transactional
+from ..runner import ToolError, run
 from .rca import parse_tidehunter
 
 CS = re.compile(r":(\d+)|\*([a-z])([a-z])|\+([a-z]+)|-([a-z]+)")
@@ -277,12 +278,12 @@ def medaka_polish(contigs: list[str], reads: Path, model: str, threads: int, wor
     return out
 
 
-@tracked("assemble")
+@transactional(
+    "assemble",
+    software_provider=build_software_identity,
+)
 def run_assemble(cfg: Config, sampledir: Path, threads: int, force: bool = False) -> None:
     out = sampledir / "assemble"
-    if step_done(out) and not force:
-        event("assemble skipped (done)", sample=sampledir.name)
-        return
     out.mkdir(parents=True, exist_ok=True)
     a = cfg.assemble
     header = "contig\tlength\tcoverage\tcircular\tcirc_support\n"
@@ -319,4 +320,3 @@ def run_assemble(cfg: Config, sampledir: Path, threads: int, force: bool = False
             fa.write(f">{name}\n{seq}\n")
             tsv.write(f"{name}\t{len(seq)}\t{cov:g}\t{circ}\t{support:g}\n")
     event("assemble stats", sample=sampledir.name, contigs=len(contigs), method=a.method)
-    mark_done(out)
