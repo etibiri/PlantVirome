@@ -4,6 +4,7 @@ Protein-level search is used because divergent plant viruses share little
 nucleotide identity. Contigs without a hit stay "unclassified": they may be
 novel viruses, satellites without proteins, or host/organelle sequence.
 """
+import re
 import subprocess
 from collections import defaultdict
 from pathlib import Path
@@ -60,6 +61,178 @@ def taxonkit(args: list[str], lines: list[str], taxdump: Path) -> list[list[str]
     return [l.split("\t") for l in out.stdout.splitlines()]
 
 
+def parse_lca_results(
+    rows: list[list[str]],
+    expected: dict[str, str],
+) -> dict[str, str]:
+    """Validate and associate TaxonKit LCA results by query ID."""
+    observed = {}
+
+    for row in rows:
+        if len(row) != 3:
+            raise ToolError(
+                f"Unexpected TaxonKit LCA output: {row!r}"
+            )
+
+        query_id, echoed_taxids, taxid = row
+
+        if query_id not in expected:
+            raise ToolError(
+                f"Unexpected TaxonKit LCA query ID: {query_id}"
+            )
+
+        if query_id in observed:
+            raise ToolError(
+                f"Duplicate TaxonKit LCA query ID: {query_id}"
+            )
+
+        if echoed_taxids != expected[query_id]:
+            raise ToolError(
+                f"TaxonKit LCA input mismatch: {query_id}"
+            )
+
+        if re.fullmatch(r"[0-9]+", taxid) is None:
+            raise ToolError(
+                f"Invalid TaxonKit LCA taxid: {taxid!r}"
+            )
+
+        observed[query_id] = str(int(taxid))
+
+    missing = set(expected) - set(observed)
+
+    if missing:
+        raise ToolError(
+            "Missing TaxonKit LCA results: "
+            + ", ".join(sorted(missing))
+        )
+
+    return observed
+
+
+def resolve_lca(
+    summaries: dict[str, dict],
+    taxdump: Path,
+) -> dict[str, str]:
+    """Resolve one LCA per contig without positional association."""
+    resolved = {
+        contig: "0"
+        for contig in summaries
+    }
+
+    expected = {}
+    query_to_contig = {}
+
+    for index, (contig, summary) in enumerate(
+        summaries.items(), start=1
+    ):
+        taxids = summary["taxids"]
+
+        if not taxids:
+            continue
+
+        if any(
+            not isinstance(taxid, str)
+            or re.fullmatch(r"[0-9]+", taxid) is None
+            or int(taxid) <= 0
+            for taxid in taxids
+        ):
+            raise ToolError(
+                f"Invalid input taxid for contig: {contig}"
+            )
+
+        query_id = f"query_{index:09d}"
+
+        normalized = {
+            str(int(taxid))
+            for taxid in taxids
+        }
+
+        expected[query_id] = " ".join(
+            sorted(normalized, key=int)
+        )
+
+        query_to_contig[query_id] = contig
+
+    if not expected:
+        return resolved
+
+    rows = taxonkit(
+        ["lca", "--taxids-field", "2", "--keep-invalid"],
+        [
+            f"{query_id}\t{taxids}"
+            for query_id, taxids in expected.items()
+        ],
+        taxdump,
+    )
+
+    observed = parse_lca_results(rows, expected)
+
+    for query_id, taxid in observed.items():
+        resolved[query_to_contig[query_id]] = taxid
+
+    return resolved
+
+
+def resolve_lineage(
+    lca: dict[str, str],
+    taxdump: Path,
+) -> dict[str, list[str]]:
+    """Resolve and validate lineage information for positive LCA taxids."""
+    expected = set(lca.values()) - {"0"}
+
+    if not expected:
+        return {}
+
+    rows = taxonkit(
+        ["lineage", "-n", "-r", "-c"],
+        sorted(expected, key=int),
+        taxdump,
+    )
+
+    observed = {}
+
+    for row in rows:
+        if len(row) != 5:
+            raise ToolError(
+                f"Unexpected TaxonKit lineage output: {row!r}"
+            )
+
+        taxid, status, lineage, name, rank = row
+
+        if taxid not in expected:
+            raise ToolError(
+                f"Unexpected TaxonKit lineage taxid: {taxid}"
+            )
+
+        if taxid in observed:
+            raise ToolError(
+                f"Duplicate TaxonKit lineage taxid: {taxid}"
+            )
+
+        if status != taxid:
+            raise ToolError(
+                f"Unresolved or inconsistent lineage for taxid "
+                f"{taxid}: status={status}"
+            )
+
+        if not name or not rank:
+            raise ToolError(
+                f"Incomplete TaxonKit lineage for taxid: {taxid}"
+            )
+
+        observed[taxid] = [lineage, name, rank]
+
+    missing = expected - set(observed)
+
+    if missing:
+        raise ToolError(
+            "Missing TaxonKit lineage results: "
+            + ", ".join(sorted(missing))
+        )
+
+    return observed
+
+
 @tracked("classify")
 def run_classify(cfg: Config, sampledir: Path, threads: int, force: bool = False) -> None:
     out = sampledir / "classify"
@@ -87,25 +260,31 @@ def run_classify(cfg: Config, sampledir: Path, threads: int, force: bool = False
                             "--taxonmap and --taxonnodes")
 
     summ = {k: summarize(v, c.top_pct) for k, v in hits.items()}
-    lca = {}
-    if summ:  # one LCA per contig, then lineage/name/rank for each distinct taxid
-        keys = list(summ)
-        res = taxonkit(["lca"], [" ".join(summ[k]["taxids"]) for k in keys], taxdump)
-        lca = dict(zip(keys, (r[1] for r in res)))
-    info = {r[0]: r[1:] for r in taxonkit(["lineage", "-n", "-r"], sorted(set(lca.values())), taxdump)} \
-        if lca else {}
+    lca = resolve_lca(summ, taxdump)
+    info = resolve_lineage(lca, taxdump)
 
     with open(tsv, "w") as fh:
         fh.write("\t".join(HEADER) + "\n")
         for contig, length in lengths.items():
             s = summ.get(contig)
-            t = tier(s["pident"], c.tiers) if s else "unclassified"
+            taxid = lca.get(contig, "0")
+            t = (
+                tier(s["pident"], c.tiers)
+                if s and taxid != "0"
+                else "unclassified"
+            )
             if s and t != "unclassified":
-                taxid = lca[contig]
-                lineage, name, rank = (info.get(taxid, ["", "", ""]) + ["", "", ""])[:3]
+                lineage, name, rank = info[taxid]
                 row = [taxid, name, rank, lineage, f"{s['pident']:.1f}", f"{s['cover']:.2f}", f"{s['evalue']:.1e}"]
             else:
-                row = ["0", "unclassified", "", "", f"{s['pident']:.1f}" if s else "", f"{s['cover']:.2f}" if s else "", ""]
+                row = [
+                    "0", "unclassified", "", "",
+                    f"{s['pident']:.1f}" if s else "",
+                    f"{s['cover']:.2f}" if s else "",
+                    f"{s['evalue']:.1e}"
+                    if s and taxid == "0"
+                    else "",
+                ]
             fh.write("\t".join([contig, str(length), *row, t]) + "\n")
     event("classify done", sample=sampledir.name, contigs=len(lengths), with_hits=len(summ))
     mark_done(out)
