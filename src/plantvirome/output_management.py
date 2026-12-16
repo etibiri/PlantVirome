@@ -66,6 +66,10 @@ OWNED_OUTPUTS: dict[str, tuple[str, ...]] = {
         "polish.paf",
         "polish_input.fastq.gz",
     ),
+    "classify": (
+        "taxonomy.tsv",
+        "diamond.tsv",
+    ),
 }
 
 

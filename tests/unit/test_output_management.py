@@ -35,7 +35,7 @@ def test_qc_owned_outputs(tmp_path):
 def test_unregistered_step(tmp_path):
 
     assert owned_output_paths(
-        "classify",
+        "species",
         tmp_path,
     ) == ()
 
@@ -330,3 +330,47 @@ def test_quarantine_excluded_from_provenance(tmp_path):
     assert output_files(tmp_path) == [
         output
     ]
+
+
+# ============================================================
+# CLASSIFY OUTPUT OWNERSHIP
+# ============================================================
+
+def test_classify_owned_outputs(tmp_path):
+
+    assert owned_output_paths(
+        "classify",
+        tmp_path,
+    ) == (
+        tmp_path / "taxonomy.tsv",
+        tmp_path / "diamond.tsv",
+    )
+
+
+def test_classify_has_no_owned_directories(tmp_path):
+
+    from plantvirome.output_management import owned_directory_paths
+
+    assert owned_directory_paths(
+        "classify",
+        tmp_path,
+    ) == ()
+
+
+def test_classify_transaction_metadata_not_owned(tmp_path):
+
+    names = {
+        path.name
+        for path in owned_output_paths(
+            "classify",
+            tmp_path,
+        )
+    }
+
+    assert names.isdisjoint({
+        ".done",
+        ".cache.json",
+        ".execution.lock",
+        "provenance.json",
+        ".provenance",
+    })

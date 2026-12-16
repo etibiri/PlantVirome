@@ -61,16 +61,115 @@ def test_empty_yaml_is_default(tmp_path):
 
 
 def test_paths(tmp_path, monkeypatch):
+    """Validate paths and minimal scientific resource integrity."""
+
     monkeypatch.chdir(tmp_path)
-    c = Config.model_validate({'host': {'references': ['host.fa']}, 'databases': {'taxdump': 'tax', 'viral_protein': 'viral.dmnd'}})
-    assert len(check_config_paths(c, ['classify'])) == 3
-    Path('host.fa').touch(); Path('viral.dmnd').touch(); Path('tax').mkdir()
-    assert len(check_config_paths(c, ['classify'])) == 4
-    for name in ('nodes.dmp', 'names.dmp', 'merged.dmp', 'delnodes.dmp'):
-        (Path('tax') / name).touch()
-    assert check_config_paths(c, ['classify']) == []
-    assert len(check_config_paths(Config(), ['classify'])) == 2
-    assert check_config_paths(Config(), ['qc']) == []
+
+    c = Config.model_validate({
+        "host": {
+            "references": ["host.fa"],
+        },
+        "databases": {
+            "taxdump": "tax",
+            "viral_protein": "viral.dmnd",
+        },
+    })
+
+    # All configured references are initially missing.
+    errors = check_config_paths(c, ["classify"])
+
+    assert len(errors) == 3
+
+    assert any("host.fa" in error for error in errors)
+    assert any("databases.taxdump" in error for error in errors)
+    assert any("databases.viral_protein" in error for error in errors)
+
+    # The host path exists, but scientific databases remain invalid.
+    Path("host.fa").write_text(">host\nACGT\n")
+    Path("viral.dmnd").touch()
+    Path("tax").mkdir()
+
+    errors = check_config_paths(c, ["classify"])
+
+    assert len(errors) == 2
+
+    assert any(
+        "databases.taxdump" in error
+        and "nodes.dmp" in error
+        for error in errors
+    )
+
+    assert any(
+        "databases.viral_protein" in error
+        and "Empty required file" in error
+        for error in errors
+    )
+
+    # A nonempty database satisfies minimal physical validation.
+    Path("viral.dmnd").write_bytes(b"synthetic-diamond-fixture")
+
+    errors = check_config_paths(c, ["classify"])
+
+    assert len(errors) == 1
+
+    assert "databases.taxdump" in errors[0]
+    assert "nodes.dmp" in errors[0]
+
+    # The root node is valid, but names.dmp remains missing.
+    nodes = Path("tax/nodes.dmp")
+
+    nodes.write_text(
+        "1\t|\t1\t|\tno rank\t|\t\t|\n"
+    )
+
+    errors = check_config_paths(c, ["classify"])
+
+    assert len(errors) == 1
+
+    assert "databases.taxdump" in errors[0]
+    assert "names.dmp" in errors[0]
+
+    # Minimal NCBI-compatible taxonomy.
+    Path("tax/names.dmp").write_text(
+        "1\t|\troot\t|\t\t|\tscientific name\t|\n"
+    )
+
+    # merged.dmp and delnodes.dmp are optional.
+    assert check_config_paths(c, ["classify"]) == []
+
+    # Empty auxiliary taxonomy files are accepted.
+    Path("tax/merged.dmp").touch()
+    Path("tax/delnodes.dmp").touch()
+
+    assert check_config_paths(c, ["classify"]) == []
+
+    # A nonempty but malformed taxonomy must be rejected.
+    original_nodes = nodes.read_bytes()
+
+    nodes.write_text("invalid taxonomy record\n")
+
+    errors = check_config_paths(c, ["classify"])
+
+    assert len(errors) == 1
+
+    assert "databases.taxdump" in errors[0]
+    assert "nodes.dmp" in errors[0]
+    assert "Root taxid 1" in errors[0]
+
+    # Restoring the taxonomy restores configuration validity.
+    nodes.write_bytes(original_nodes)
+
+    assert check_config_paths(c, ["classify"]) == []
+
+    # Preserve historical step-specific resource requirements.
+    errors = check_config_paths(Config(), ["classify"])
+
+    assert len(errors) == 2
+
+    assert any("viral_protein" in error for error in errors)
+    assert any("taxdump" in error for error in errors)
+
+    assert check_config_paths(Config(), ["qc"]) == []
 
 
 def test_viral_requires_db():

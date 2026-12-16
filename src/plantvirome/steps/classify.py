@@ -11,8 +11,14 @@ from pathlib import Path
 
 from ..config import Config
 from ..logging import event
-from ..provenance import tracked, capture_subprocess
-from ..runner import ToolError, mark_done, run, step_done
+from ..provenance import capture_subprocess
+from ..runner import ToolError, run
+from ..resource_validation import (
+    ResourceValidationError,
+    validate_classify_resources,
+)
+from ..software_identity import build_software_identity
+from ..transactional import transactional
 from .assemble import read_fasta
 
 HEADER = ["contig", "length", "taxid", "name", "rank", "lineage",
@@ -233,17 +239,24 @@ def resolve_lineage(
     return observed
 
 
-@tracked("classify")
+@transactional(
+    "classify",
+    software_provider=build_software_identity,
+)
 def run_classify(cfg: Config, sampledir: Path, threads: int, force: bool = False) -> None:
     out = sampledir / "classify"
-    if step_done(out) and not force:
-        event("classify skipped (done)", sample=sampledir.name)
-        return
     out.mkdir(parents=True, exist_ok=True)
     try:
         db, taxdump = cfg.databases["viral_protein"], cfg.databases["taxdump"]
     except KeyError as e:
         raise ToolError(f"config databases.{e.args[0]} is required for classify") from None
+    try:
+        validate_classify_resources(db, taxdump)
+    except ResourceValidationError as exc:
+        raise ToolError(
+            f"Invalid Classify resources: {exc}"
+        ) from exc
+
     contigs = sampledir / "assemble" / "contigs.fasta"
     lengths = {k: len(v) for k, v in read_fasta(contigs).items()}
     c = cfg.classify
@@ -254,6 +267,10 @@ def run_classify(cfg: Config, sampledir: Path, threads: int, force: bool = False
         run(["diamond", "blastx", f"--{c.sensitivity}", "-d", db, "-q", contigs, "-o", raw,
              "--outfmt", "6", *COLS, "-e", c.evalue, "-p", threads, "--frameshift", 15,
              "--max-target-seqs", 25])
+        if not raw.is_file():
+            raise ToolError(
+                "DIAMOND did not produce the expected diamond.tsv"
+            )
         hits = parse_hits(raw)
         if hits and not any(h["taxids"] for hs in hits.values() for h in hs):
             raise ToolError("DIAMOND hits carry no taxids: build the database with "
@@ -287,4 +304,3 @@ def run_classify(cfg: Config, sampledir: Path, threads: int, force: bool = False
                 ]
             fh.write("\t".join([contig, str(length), *row, t]) + "\n")
     event("classify done", sample=sampledir.name, contigs=len(lengths), with_hits=len(summ))
-    mark_done(out)

@@ -350,8 +350,14 @@ def check_config_paths(cfg: Config, steps: list[str] | None = None) -> list[str]
     """Check configured input paths, relative to the current working directory.
 
     If steps are specified, also check that mandatory database keys are present
-    for those steps. This does not validate file contents or executables.
+    for those steps. This includes minimal taxonomy structure checks, not full database integrity or executable validation.
     """
+    from .resource_validation import (
+        ResourceValidationError,
+        validate_reference_file,
+        validate_taxdump,
+    )
+
     errors: list[str] = []
 
     def check(label: str, path: Path, directory: bool = False) -> None:
@@ -366,10 +372,15 @@ def check_config_paths(cfg: Config, steps: list[str] | None = None) -> list[str]
         check(f"host.variety_references[{i}]", path)
     for key, path in cfg.databases.items():
         if key == "taxdump":
-            check("databases.taxdump", path, directory=True)
-            if path.is_dir():
-                for name in ("nodes.dmp", "names.dmp", "merged.dmp", "delnodes.dmp"):
-                    check(f"databases.taxdump/{name}", path / name)
+            try:
+                validate_taxdump(path)
+            except ResourceValidationError as exc:
+                errors.append(f"databases.taxdump: {exc}")
+        elif key == "viral_protein":
+            try:
+                validate_reference_file(path)
+            except ResourceValidationError as exc:
+                errors.append(f"databases.viral_protein: {exc}")
         else:
             check(f"databases.{key}", path)
     if cfg.species.reference is not None:
