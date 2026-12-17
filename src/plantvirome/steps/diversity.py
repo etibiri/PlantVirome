@@ -123,7 +123,7 @@ def write_contamination(path: Path, samples, blanks, real, ids, votu, contigs, d
             if s in {samples[i] for i in blanks} or b == 0:
                 continue
             sample_ratio = depth_t[samples.index(s), ids.index(v)] / b
-            fh.write(f"{c}\t{s}\t{v}\t{depth[c]:.2f}\t{b:.2f}\t{sample_ratio:.1f}\t"
+            fh.write(f"{c[1]}\t{s}\t{v}\t{depth[c]:.2f}\t{b:.2f}\t{sample_ratio:.1f}\t"
                      f"{'possible_contamination' if sample_ratio < ratio else 'ok'}\n")
 
 
@@ -155,8 +155,13 @@ def run_diversity(cfg: Config, outdir: Path, samples: list[str] | None, threads:
     if not contigs:
         raise ToolError("no detected contigs in any sample")
     allfa = out / "all_contigs.fasta"
-    token_to_key = {f"{s}__{cname}": (s, cname) for (s, cname) in contigs}
-    key_to_token = {v: k for k, v in token_to_key.items()}
+    token_to_key = {
+        f"pv_contig_{i:09d}": key
+        for i, key in enumerate(
+            sorted(contigs, key=lambda k: (k[1], k[0])),
+            start=1,
+        )
+    }
     token_lengths = {tok: lengths[k] for tok, k in token_to_key.items()}
     allfa.write_text("".join(f">{tok}\n{contigs[k][2]}\n" for tok, k in token_to_key.items()))
     paf = out / "all_vs_all.paf"
@@ -178,7 +183,13 @@ def run_diversity(cfg: Config, outdir: Path, samples: list[str] | None, threads:
         depth_t[i, j] += depth[k]
         reads_t[i, j] += reads[k]
 
-    rep = {v: max((k for k in votu if votu[k] == v), key=lambda k: lengths[k]) for v in ids}
+    rep = {
+        v: min(
+            (k for k in votu if votu[k] == v),
+            key=lambda k: (-lengths[k], k[1], k[0]),
+        )
+        for v in ids
+    }
     tax = {}
     for s in samples:
         tf = outdir / s / "classify" / "taxonomy.tsv"

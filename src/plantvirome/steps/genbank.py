@@ -6,6 +6,8 @@ name and the "hypothetical protein" products are proposals: check them against
 the literature and ICTV before submitting.
 """
 import csv
+import re
+from collections import Counter
 from pathlib import Path
 
 import pyrodigal_gv
@@ -34,6 +36,53 @@ def satellite_as_species(sat: dict) -> dict:
 def _clean_field(val: object) -> str:
     s = str(val) if val is not None else ""
     return "".join(ch for ch in s if ch not in "\r\n\t[]").strip()
+
+
+def _single_line(val: object) -> str:
+    """Preserve biological text while removing structural line delimiters."""
+    text = str(val) if val is not None else ""
+
+    return re.sub(
+        r"[\x00-\x1f\x7f-\x9f]+",
+        " ",
+        text,
+    ).strip()
+
+
+def _sample_contamination(path: Path, sample: str) -> dict[str, dict]:
+    """Read cohort contamination evidence for one sample only."""
+    import csv
+
+    if not path.exists():
+        return {}
+
+    records = {}
+
+    with path.open() as handle:
+        reader = csv.DictReader(handle, delimiter=chr(9))
+
+        required = {"sample", "contig", "flag"}
+
+        if not required.issubset(reader.fieldnames or []):
+            raise ValueError(
+                f"Invalid contamination table: {path}"
+            )
+
+        for row in reader:
+            if row["sample"] != sample:
+                continue
+
+            contig = row["contig"]
+
+            if contig in records:
+                raise ValueError(
+                    f"Duplicate contamination record: "
+                    f"{sample}/{contig}"
+                )
+
+            records[contig] = row
+
+    return records
 
 
 def revcomp(seq: str) -> str:
@@ -89,7 +138,7 @@ def feature_table(seqid: str, orfs: list[dict]) -> str:
         high = f"{'>' if o['partial_end'] and plus else '<' if o['partial_end'] else ''}{o['end']}"
         a, b = (low, high) if plus else (high, low)
         lines += [f"{a}\t{b}\tgene", "\t\t\tgene\torf" + f"{o['index']}",
-                  f"{a}\t{b}\tCDS", f"\t\t\tproduct\t{o.get('product') or 'hypothetical protein'}"]
+                  f"{a}\t{b}\tCDS", f"\t\t\tproduct\t{_single_line(o.get('product')) or 'hypothetical protein'}"]
     return "\n".join(lines) + "\n"
 
 
@@ -158,6 +207,17 @@ def run_genbank(cfg: Config, sampledir: Path, force: bool = False) -> None:
     g = cfg.genbank
     sample = sampledir.name
     seqs = read_fasta(sampledir / "assemble" / "contigs.fasta")
+
+    seqids = {
+        contig: (
+            f"{sample}_{contig.split('_')[-1]}"
+            if not contig.startswith(sample)
+            else contig
+        )
+        for contig in seqs
+    }
+
+    seqid_counts = Counter(seqids.values())
     info = _rows(sampledir / "assemble" / "contigs.tsv", "contig")
     tax = _rows(sampledir / "classify" / "taxonomy.tsv", "contig")
     ab = _rows(sampledir / "abundance" / "abundance.tsv", "contig")
@@ -165,7 +225,10 @@ def run_genbank(cfg: Config, sampledir: Path, force: bool = False) -> None:
     sats = _rows(sampledir / "satellite" / "satellites.tsv", "contig")
     meta = load_metadata(g, sample)
     # contigs whose vOTU is also in a negative control (written by the diversity step)
-    contam = _rows(sampledir.parent / "cohort" / "diversity" / "contamination.tsv", "contig")
+    contam = _sample_contamination(
+        sampledir.parent / "cohort" / "diversity" / "contamination.tsv",
+        sampledir.name,
+    )
 
     cv = run_checkv(sampledir / "assemble" / "contigs.fasta", g.checkv_db, out, cfg.threads) if g.checkv_db else {}
     qc_rows, fsa, tbl, faa, cands, ann_rows = [], [], [], [], [], []
@@ -183,8 +246,18 @@ def run_genbank(cfg: Config, sampledir: Path, force: bool = False) -> None:
         # chimeric reads are not assigned to any contig, so compare with all reads touching it
         n_chim, n_reads = int(a.get("chimeric_reads", 0) or 0), int(a.get("reads", 0) or 0)
         chim = n_chim / max(1, n_reads + n_chim)
-        seqid = f"{sample}_{contig.split('_')[-1]}" if not contig.startswith(sample) else contig
+        seqid = seqids[contig]
+
         reject, review, notes = [], [], []
+
+        if not seq:
+            reject.append("empty_sequence")
+
+        if seqid_counts[seqid] > 1:
+            reject.append("duplicate_seqid")
+
+        if re.fullmatch(r"[A-Za-z0-9_.:-]+", seqid) is None:
+            reject.append("invalid_seqid")
         if len(seq) < g.min_length:
             reject.append("too_short")
         if n_frac > g.max_n_fraction:
@@ -220,7 +293,9 @@ def run_genbank(cfg: Config, sampledir: Path, force: bool = False) -> None:
         note = ""
         if circ and not reject:
             ref_strand = sp.get("ref_strand") if g.orient_by_reference and sp else None
-            if ref_strand:   # the reference fixes the strand; the motif then places the origin
+            if ref_strand and ref_strand not in ("+", "-"):
+                review.append("orientation_invalid")
+            elif ref_strand:   # the reference fixes the strand; the motif then places the origin
                 oriented = revcomp(seq) if ref_strand == "-" else seq
                 note = "origin_not_found"
                 if g.origin_motif:
@@ -228,14 +303,28 @@ def run_genbank(cfg: Config, sampledir: Path, force: bool = False) -> None:
                                                       g.origin_max_mismatch, both_strands=False)
                 if note in ("origin_ok", "origin_approx"):
                     seq = rotated
-                else:    # no usable motif: start where the reference starts
-                    try:
-                        ref_orig = int(sp["ref_origin"]) if sp and sp.get("ref_origin") is not None else 0
-                    except (TypeError, ValueError):
-                        ref_orig = 0
-                    seq = rotate_to_reference(seq, ref_strand, ref_orig)
-                    note = "origin_from_reference"
-                if note != "origin_ok":
+                else:    # no usable motif: validate the reference origin
+                    raw_origin = sp.get("ref_origin")
+
+                    if raw_origin is None or raw_origin == "":
+                        note = "origin_missing"
+                    else:
+                        try:
+                            ref_orig = int(raw_origin)
+                        except (TypeError, ValueError):
+                            note = "origin_invalid"
+                        else:
+                            if not 0 <= ref_orig < len(seq):
+                                note = "origin_invalid"
+                            else:
+                                seq = rotate_to_reference(
+                                    seq, ref_strand, ref_orig
+                                )
+                                note = "origin_from_reference"
+
+                if note in ("origin_missing", "origin_invalid"):
+                    review.append(note)
+                elif note != "origin_ok":
                     notes.append(note)
             elif g.origin_motif and not (sp and sp.get("is_satellite")):
                 seq, note = orient_and_rotate(seq, g.origin_motif, g.origin_offset, g.origin_max_mismatch)
@@ -267,9 +356,9 @@ def run_genbank(cfg: Config, sampledir: Path, force: bool = False) -> None:
         qc_rows[row][9] = len(orfs)
         if qc_rows[row][8] != "submit":
             continue
-        fsa.append(f">{_clean_field(seqid)} " + " ".join(f"[{_clean_field(k)}={_clean_field(v)}]" for k, v in mods.items()) + f"\n{seq}\n")
+        fsa.append(f">{seqid} " + " ".join(f"[{_clean_field(k)}={_clean_field(v)}]" for k, v in mods.items()) + f"\n{seq}\n")
         tbl.append(feature_table(seqid, orfs))
-        faa += [f">{_clean_field(seqid)}_orf{o['index']}\n{o['protein']}\n" for o in orfs]
+        faa += [f">{seqid}_orf{o['index']}\n{o['protein']}\n" for o in orfs]
         ann_rows += [[seqid, o["index"], o["begin"], o["end"], o["strand"], len(o["protein"]), o.get("product", ""),
                       f"{o['identity']:.1f}" if "identity" in o else ""] for o in orfs]
     (out / "submission.fsa").write_text("".join(fsa))
@@ -277,10 +366,10 @@ def run_genbank(cfg: Config, sampledir: Path, force: bool = False) -> None:
     (out / "orfs.faa").write_text("".join(faa))
     with open(out / "annotation.tsv", "w") as fh:     # one row per ORF of the submitted contigs
         fh.write("seqid\torf\tbegin\tend\tstrand\taa\tproduct\tidentity\n")
-        fh.writelines("\t".join(_clean_field(x) for x in r) + "\n" for r in ann_rows)
+        fh.writelines("\t".join(_single_line(x) for x in r) + "\n" for r in ann_rows)
     with open(out / "contigs.qc.tsv", "w") as fh:
         fh.write("contig\tseqid\tlength\tcircular\tn_fraction\tmean_depth\ttier\torganism\t"
                  "status\torfs\treasons\tcheckv_quality\tcheckv_completeness\tcheckv_contamination\tref_proteins\n")
-        fh.writelines("\t".join(_clean_field(x) for x in r) + "\n" for r in qc_rows)
+        fh.writelines("\t".join(_single_line(x) for x in r) + "\n" for r in qc_rows)
     event("genbank done", sample=sample, submit=len(fsa), total=len(qc_rows))
     mark_done(out)
