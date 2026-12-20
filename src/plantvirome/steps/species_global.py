@@ -10,7 +10,7 @@ completeness, structural integrity or species membership.
 from dataclasses import dataclass
 from pathlib import Path
 
-from ..runner import ToolError, run
+from ..publication import run_atomic, staged_directory
 
 from .species_science import (
     CircularNormalization,
@@ -426,7 +426,17 @@ def compare_global(
             "Duplicate reference accessions"
         )
 
-    workdir.mkdir()
+    with staged_directory(workdir) as attempt:
+        return _compare_in_attempt(sequence, references, attempt, threads)
+
+
+def _compare_in_attempt(
+    sequence: str,
+    references: tuple[ReferenceGenome, ...],
+    workdir: Path,
+    threads: int,
+) -> GlobalComparisons:
+    """Write only to the private directory of this attempt."""
 
     normalized = normalize_begomovirus(
         sequence
@@ -488,7 +498,7 @@ def compare_global(
         query_views,
     )
 
-    run([
+    run_atomic([
         "minimap2",
         "-x", "asm20",
         "-c",
@@ -556,7 +566,7 @@ def compare_global(
         # One thread per pair preserves the alignment protocol
         # used in the biological characterization.
 
-        run([
+        run_atomic([
             "mafft",
             "--globalpair",
             "--maxiterate", "1000",
