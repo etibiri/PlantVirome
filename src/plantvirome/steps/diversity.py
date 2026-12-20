@@ -20,6 +20,7 @@ from scipy.spatial.distance import pdist, squareform
 
 from ..config import Config
 from ..logging import event
+from ..species_access import species_table
 from ..provenance import tracked
 from ..runner import ToolError, mark_done, run, step_done
 from .assemble import read_fasta
@@ -102,12 +103,16 @@ def identified_contigs(sampledir: Path) -> set[str]:
     """Contigs with a protein-level tier or a nucleotide-level species call."""
     ok = set()
     for step, file, col, bad in (("classify", "taxonomy.tsv", "tier", {"unclassified"}),
-                                 ("species", "species.tsv", "call", {"no_reference_match"}),
                                  ("satellite", "satellites.tsv", "call", {"protein_only_candidate"})):
         path = sampledir / step / file
         if path.exists():
             with open(path) as fh:
                 ok |= {r["contig"] for r in csv.DictReader(fh, delimiter="\t") if r[col] not in bad}
+    with species_table(sampledir) as table:
+        if table is not None:
+            with table.open() as fh:
+                ok.update(r["contig"] for r in csv.DictReader(fh, delimiter="\t")
+                          if r["call"] != "no_reference_match")
     return ok
 
 

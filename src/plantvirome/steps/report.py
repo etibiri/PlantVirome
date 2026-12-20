@@ -11,6 +11,7 @@ from pathlib import Path
 
 from .. import __version__
 from ..logging import event
+from ..species_access import species_table
 
 PALETTE = ["#4e79a7", "#f28e2b", "#e15759", "#76b7b2", "#59a14f", "#edc948", "#b07aa1", "#9c755f", "#bab0ac"]
 STATUS_COLOR = {"submit": "#59a14f", "review": "#edc948", "reject": "#e15759"}
@@ -122,8 +123,11 @@ def build(outdir: Path) -> str:
     samples = sorted(p.parent.parent.name for p in outdir.glob("*/genbank/contigs.qc.tsv"))
     qc, species, ab = [], [], []
     for s in samples:
-        for dst, rel in ((qc, "genbank/contigs.qc.tsv"), (species, "species/species.tsv"), (ab, "abundance/abundance.tsv")):
+        for dst, rel in ((qc, "genbank/contigs.qc.tsv"), (ab, "abundance/abundance.tsv")):
             dst += [{"sample": s, **r} for r in read_tsv(outdir / s / rel)]
+        with species_table(outdir / s) as path:
+            if path is not None:
+                species.extend({"sample": s, **r} for r in read_tsv(path))
     div = outdir / "cohort" / "diversity"
     alpha, pcoa, votus = read_tsv(div / "alpha.tsv"), read_tsv(div / "pcoa_bray_curtis.tsv"), read_tsv(div / "votu_table.tsv")
     contam = read_tsv(div / "contamination.tsv")

@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Any
 
 from .cache import (
+    atomic_write_json,
     CacheDecision,
     SoftwareProvider,
     CacheError,
@@ -334,6 +335,11 @@ def _execute_step_unlocked(
             output,
         )
 
+        if step == "species":
+            atomic_write_json(output / ".species_state.json", {
+                "status": "pending", "attempt": attempt_id,
+            })
+
         action_started = True
         action()
 
@@ -439,6 +445,12 @@ def _execute_step_unlocked(
                 else None
             ),
         )
+
+        if step == "species":
+            atomic_write_json(output / ".species_state.json", {
+                "status": "committed", "attempt": attempt_id,
+                "configured": is_configured(step, cfg), "cached": cache_enabled,
+            })
 
         # The scientific transaction is committed.
         # Cleanup failures are reported without discarding

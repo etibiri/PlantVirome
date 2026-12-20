@@ -538,6 +538,9 @@ def load_cache(
 
     path = cache_path(outdir)
 
+    if path.is_symlink():
+        raise CacheError(f"Unexpected cache symbolic link: {path}")
+
     try:
 
         with path.open(
@@ -952,6 +955,15 @@ def _validate_cache_content(
                 "OUTPUT_MISSING",
                 f"Required output is missing: {path}",
             )
+
+    if step == "species":
+        from .reconciliation import read_record
+        state, check = read_record(output / ".species_state.json")
+        if (not check.valid or state.get("status") != "committed"
+                or state.get("cached") is not True
+                or state.get("configured") is not is_configured(step, cfg)
+                or state.get("attempt") != previous.get("producer_attempt_id")):
+            return miss("TRANSACTION_INCOMPLETE", "Species publication incomplete")
 
     if cfg.cache.verify_outputs:
 

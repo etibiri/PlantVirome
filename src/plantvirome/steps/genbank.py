@@ -14,6 +14,7 @@ import pyrodigal_gv
 
 from ..config import Config, GenBank
 from ..logging import event
+from ..species_access import species_table
 from ..provenance import tracked
 from ..runner import mark_done, run, step_done
 from .annotate import annotate, gene_reasons, merge_unnamed
@@ -221,7 +222,8 @@ def run_genbank(cfg: Config, sampledir: Path, force: bool = False) -> None:
     info = _rows(sampledir / "assemble" / "contigs.tsv", "contig")
     tax = _rows(sampledir / "classify" / "taxonomy.tsv", "contig")
     ab = _rows(sampledir / "abundance" / "abundance.tsv", "contig")
-    spec = _rows(sampledir / "species" / "species.tsv", "contig")
+    with species_table(sampledir) as table:
+        spec = _rows(table, "contig") if table is not None else {}
     sats = _rows(sampledir / "satellite" / "satellites.tsv", "contig")
     meta = load_metadata(g, sample)
     # contigs whose vOTU is also in a negative control (written by the diversity step)
