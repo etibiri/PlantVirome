@@ -314,3 +314,33 @@ def test_real_dual_origin_global_comparison(tmp_path):
         )
 
     assert outcomes[0] == outcomes[1] == outcomes[2]
+
+
+@pytest.mark.parametrize(
+    "qspan,tspan,matches,block",
+    [
+        (10, 10, 100, 100),  # Original regression
+        (10, 20, 11, 19),    # Query span exceeded
+        (20, 10, 11, 19),    # Target span exceeded
+        (10, 10, 9, 12),     # Too many columns for nine matches
+    ],
+)
+def test_paf_impossible_counts(tmp_path, qspan, tspan, matches, block):
+    path = tmp_path / "invalid.paf"
+    path.write_text(
+        "q\t200\t0\t10\t+\tr\t200\t0\t10\t10\t10\t60\n"
+        f"q\t200\t7\t{7 + qspan}\t-\tr\t200\t3\t{3 + tspan}\t"
+        f"{matches}\t{block}\t60\n"
+    )
+    with pytest.raises(SpeciesEvidenceError, match=r"invalid\.paf:2"):
+        parse_prescreen_paf(path, {"q": 200}, {"r": 200})
+
+
+@pytest.mark.parametrize("strand", ["+", "-"])
+def test_paf_unequal_spans_at_bound(tmp_path, strand):
+    path = tmp_path / "valid.paf"
+    path.write_text(
+        f"q\t100\t7\t17\t{strand}\tr\t100\t3\t15\t10\t12\t255\tNM:i:2\n"
+    )
+    (segment,) = parse_prescreen_paf(path, {"q": 100}, {"r": 100})
+    assert (segment.matches, segment.block, segment.strand) == (10, 12, strand)

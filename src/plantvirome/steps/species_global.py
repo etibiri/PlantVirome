@@ -341,6 +341,18 @@ def parse_prescreen_paf(
                     "Invalid PAF alignment statistics"
                 )
 
+            # Each match consumes one position on each side. Every
+            # other alignment column consumes at least one position.
+            query_span = qe - qs
+            target_span = te - ts
+            if (
+                matches > min(query_span, target_span)
+                or block + matches > query_span + target_span
+            ):
+                raise SpeciesEvidenceError(
+                    f"Inconsistent PAF counts and spans: {path}:{number}"
+                )
+
             if not 0 <= mapq <= 255:
                 raise SpeciesEvidenceError(
                     "Invalid PAF mapping quality"
