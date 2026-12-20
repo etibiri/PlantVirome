@@ -23,6 +23,7 @@ from .config import Config
 from .dependencies import (
     StepResources,
     configuration_projection,
+    is_configured,
     step_output_directory,
     step_resources,
 )
@@ -931,6 +932,15 @@ def _validate_cache_content(
         reads=reads,
         samples=samples,
     )
+
+    # Direct consumers use file presence. A disabled step cannot
+    # reuse its empty cache if an old table has been restored.
+    if step == "species" and not is_configured(step, cfg):
+        if os.path.lexists(output / "species.tsv"):
+            return miss(
+                "UNEXPECTED_OUTPUT",
+                "Disabled Species step has a stale species.tsv",
+            )
 
     # Required outputs must exist even if detailed output
     # fingerprint verification is disabled.

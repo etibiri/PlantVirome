@@ -35,9 +35,16 @@ def test_qc_owned_outputs(tmp_path):
 def test_unregistered_step(tmp_path):
 
     assert owned_output_paths(
-        "species",
+        "satellite",
         tmp_path,
     ) == ()
+
+
+def test_species_owned_outputs(tmp_path):
+    assert set(owned_output_paths("species", tmp_path)) == {
+        tmp_path / "species.tsv",
+        tmp_path / "contigs_vs_refs.paf",
+    }
 
 
 def test_unknown_step(tmp_path):

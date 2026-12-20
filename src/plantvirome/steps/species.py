@@ -21,11 +21,13 @@ Reference headers are `accession|species_name|taxid|component` (underscores for 
 """
 from collections import defaultdict
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from ..config import Config, Species
 from ..logging import event
-from ..provenance import tracked
-from ..runner import ToolError, mark_done, run, step_done
+from ..runner import ToolError, run
+from ..software_identity import build_software_identity
+from ..transactional import transactional
 from .assemble import read_fasta
 
 HEADER = ("contig\tlength\tbest_ref\tspecies\ttaxid\tcomponent\tidentity\tcover\tcall\tcaveat\t"
@@ -108,18 +110,20 @@ def read_refs(path: Path, component: str | None = None) -> dict[str, dict]:
     return refs
 
 
-@tracked("species")
+@transactional("species", software_provider=build_software_identity)
 def run_species(cfg: Config, sampledir: Path, threads: int, force: bool = False) -> None:
     out = sampledir / "species"
-    if step_done(out) and not force:
-        event("species skipped (done)", sample=sampledir.name)
-        return
-    out.mkdir(parents=True, exist_ok=True)
     sp = cfg.species
     if sp.reference is None:
         event("no species.reference configured; species step skipped", sample=sampledir.name)
-        mark_done(out)
         return
+    with TemporaryDirectory(prefix=".species-", dir=out) as scratch:
+        attempt = Path(scratch)
+        _write_species(sp, sampledir, attempt, threads)
+        (attempt / "species.tsv").replace(out / "species.tsv")
+
+
+def _write_species(sp: Species, sampledir: Path, out: Path, threads: int) -> None:
     refs = read_refs(sp.reference)
     ref_lengths = {k: len(v) for k, v in read_fasta(sp.reference).items()}
     if not refs:
@@ -147,5 +151,4 @@ def run_species(cfg: Config, sampledir: Path, threads: int, force: bool = False)
                 fh.write(f"{strand}\t{pos}\t{ref_lengths[c['ref']]}\t{c['ref_cover']:.2f}\n")
             else:
                 fh.write("\t\t\t\n")
-    event("species done", sample=sampledir.name, contigs=len(lengths))
-    mark_done(out)
+    event("species table prepared", sample=sampledir.name, contigs=len(lengths))

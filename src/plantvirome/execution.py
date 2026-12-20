@@ -296,6 +296,7 @@ def _execute_step_unlocked(
     cache_enabled = cfg.cache.enabled
 
     quarantine = OutputQuarantine()
+    action_started = False
 
     try:
 
@@ -333,6 +334,7 @@ def _execute_step_unlocked(
             output,
         )
 
+        action_started = True
         action()
 
         notify(
@@ -475,6 +477,14 @@ def _execute_step_unlocked(
     except BaseException as exc:
 
         invalidate_cache(output)
+
+        # Legacy readers open the table without checking the completion marker.
+        # Do not move prior results if preflight or initial quarantine failed.
+        if step == "species" and action_started:
+            try:
+                quarantine_outputs(step, output)
+            except Exception:
+                LOG.exception("Failed to isolate uncommitted Species outputs")
 
         try:
 
