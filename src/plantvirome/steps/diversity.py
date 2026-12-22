@@ -20,9 +20,9 @@ from scipy.spatial.distance import pdist, squareform
 
 from ..config import Config
 from ..logging import event
-from ..species_access import species_table
+from ..consumer_state import finish_consumer, species_dependent, species_table
 from ..provenance import tracked
-from ..runner import ToolError, mark_done, run, step_done
+from ..runner import ToolError, run, step_done
 from .assemble import read_fasta
 
 
@@ -132,6 +132,7 @@ def write_contamination(path: Path, samples, blanks, real, ids, votu, contigs, d
                      f"{'possible_contamination' if sample_ratio < ratio else 'ok'}\n")
 
 
+@species_dependent("diversity")
 @tracked("diversity")
 def run_diversity(cfg: Config, outdir: Path, samples: list[str] | None, threads: int,
                   force: bool = False) -> None:
@@ -140,7 +141,7 @@ def run_diversity(cfg: Config, outdir: Path, samples: list[str] | None, threads:
         event("diversity skipped (done)")
         return
     out.mkdir(parents=True, exist_ok=True)
-    samples = samples or sorted(p.parent.parent.name for p in outdir.glob("*/abundance/.done"))
+    # The outer guard resolves the cohort once before checking completion.
     if not samples:
         raise ToolError(f"no finished abundance steps found under {outdir}")
 
@@ -242,4 +243,4 @@ def run_diversity(cfg: Config, outdir: Path, samples: list[str] | None, threads:
     else:
         event("fewer than 2 samples with detections; beta diversity skipped")
     event("diversity done", samples=len(samples), votus=len(ids))
-    mark_done(out)
+    finish_consumer(out)

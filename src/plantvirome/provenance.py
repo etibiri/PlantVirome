@@ -179,6 +179,7 @@ def output_files(out):
     excluded_names = {
         ".provenance",
         ".done",
+        ".species-inputs.json",
         "provenance.json",
         ".cache.json",
         ".cache.lock",
@@ -225,6 +226,9 @@ def tracked(step):
                    'commands': [], 'tool_versions': {}, 'fingerprint_mode': mode,
                    'environment': environment() if opt.record_environment else None,
                    'warnings': []}
+            if step in ("diversity", "genbank"):
+                from .consumer_state import current_snapshot
+                rec["species_inputs"] = current_snapshot()
             effective = cfg.model_dump(mode='json')
             effective['threads'] = args.get('threads',cfg.threads)
             rec['effective_configuration'] = effective

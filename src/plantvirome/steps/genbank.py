@@ -14,9 +14,9 @@ import pyrodigal_gv
 
 from ..config import Config, GenBank
 from ..logging import event
-from ..species_access import species_table
+from ..consumer_state import finish_consumer, species_dependent, species_table
 from ..provenance import tracked
-from ..runner import mark_done, run, step_done
+from ..runner import run, step_done
 from .annotate import annotate, gene_reasons, merge_unnamed
 from .assemble import read_fasta
 
@@ -198,6 +198,7 @@ def checkv_reasons(row: dict, max_contamination: float) -> list[str]:
     return []
 
 
+@species_dependent("genbank")
 @tracked("genbank")
 def run_genbank(cfg: Config, sampledir: Path, force: bool = False) -> None:
     out = sampledir / "genbank"
@@ -374,4 +375,4 @@ def run_genbank(cfg: Config, sampledir: Path, force: bool = False) -> None:
                  "status\torfs\treasons\tcheckv_quality\tcheckv_completeness\tcheckv_contamination\tref_proteins\n")
         fh.writelines("\t".join(_single_line(x) for x in r) + "\n" for r in qc_rows)
     event("genbank done", sample=sample, submit=len(fsa), total=len(qc_rows))
-    mark_done(out)
+    finish_consumer(out)
