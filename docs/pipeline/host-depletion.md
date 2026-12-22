@@ -6,7 +6,7 @@ Host DNA competes for assembly resources. Soft depletion separates rather than d
 ## Algorithm
 Minimap2 `-c -x map-ont --secondary=no` aligns QC reads to the concatenated host panel. For PAF record $i$, retain it if $m_i/b_i\geq t$, with matches $m_i$ and alignment block length $b_i$. Query coverage uses the union of retained intervals:
 
-$$C_q=\frac{|\bigcup_i [s_i,e_i)|}{L_q}.$$
+$$C_q^{\cup}=\frac{\bigl|\bigcup_i [s_i,e_i)\bigr|}{L_q},\quad L_q > 0.$$
 
 A read is labelled host if $C_q\geq c$. Overlapping intervals are not counted twice. No configured reference means all reads pass to the non-host set.
 

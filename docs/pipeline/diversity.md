@@ -6,12 +6,12 @@ Select detected contigs at least 1000 bp long by default. Optional `exclude_uncl
 ## Alpha diversity
 For positive depth proportions $p_i=x_i/\sum_j x_j$ and richness $S$:
 
-$$H=-\sum_i p_i\ln p_i,\quad D=1-\sum_i p_i^2,\quad J=H/\ln S.$$
+$$H=-\sum_i p_i\ln p_i,\quad D_{\mathrm{simp}}=1-\sum_i p_i^2,\quad J_{\mathrm{even}}=\frac{H}{\ln S} \quad (S \ge 2,\; \sum_i p_i = 1).$$
 
 Pielou is NA for $S\leq1$. The read-count Chao1 variant is $S+f_1(f_1-1)/(2(f_2+1))$, where $f_1,f_2$ count vOTUs with one or two assigned reads; RCA reads violate independence assumptions.
 
 ## Beta diversity and ordination
-Bray–Curtis uses row-normalized depth proportions: $BC=\sum|p_i-q_i|/\sum(p_i+q_i)$. Jaccard uses binary detections. Aitchison distance is Euclidean distance between centered log-ratios after adding half the smallest positive depth in the analyzed matrix to every entry. PCoA on Bray–Curtis eigendecomposes $-JD^2J/2$ (elementwise square, $J=I-\mathbf{1}\mathbf{1}^T/n$); negative eigenvalues are clipped for plotted coordinates and explained proportions. Beta requires two nonempty biological samples; PCoA requires three.
+Bray–Curtis uses row-normalized depth proportions: $BC=\sum|p_i-q_i|/\sum(p_i+q_i)$. Jaccard uses binary detections. Aitchison distance is Euclidean distance between centered log-ratios after adding half the smallest positive depth in the analyzed matrix to every entry. PCoA on Bray–Curtis (a semimetric, not necessarily Euclidean) eigendecomposes $-J_c (D^{\circ 2}) J_c / 2$ with $J_c = I_n - \mathbf{1}\mathbf{1}^T/n$; clipping negative eigenvalues yields a Euclidean projection rather than an isometric embedding, and explained-variance denominators should be reported explicitly (e.g., $\sum \lambda_k^+$ vs. $\sum |\lambda_k|$). Matrix-level Aitchison pseudo-counts also make CLR distances cohort-dependent (breaking strict subcompositional invariance). Beta requires two nonempty biological samples; PCoA requires three.
 
 ```yaml
 diversity:

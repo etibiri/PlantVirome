@@ -3,9 +3,9 @@
 ## Algorithm and equations
 Minimap2 `asm20 -c -N 100 -p 0.3` compares contigs with reference genomes. For each query-reference pair, aggregate alignment pieces:
 
-$$I=\frac{\sum_i m_i}{\sum_i b_i},\quad C_q=\min(1,\frac{\sum_i(q_{ei}-q_{si})}{L_q}),\quad C_r=\min(1,\frac{\sum_i(r_{ei}-r_{si})}{L_r}).$$
+$$I_{\mathrm{id}}=\frac{\sum_i m_i}{\sum_i b_i},\quad C_q^{\Sigma}=\min\!\left(1,\frac{\sum_i(q_{ei}-q_{si})}{L_q}\right),\quad C_r^{\Sigma}=\min\!\left(1,\frac{\sum_i(r_{ei}-r_{si})}{L_r}\right)$$
 
-These are sums, not interval unions; overlaps can inflate coverage. Select maximum identity among hits meeting query coverage, breaking ties by coverage. Otherwise select maximum query coverage then identity. No hit or coverage below `min_partial_cover` gives `no_reference_match`. Component other than A gives `other_component`; component A gives `known_species` only if full query coverage and identity pass, otherwise `novel_species_candidate`. Low reference coverage adds `partial_genome` rather than preventing a known call. Borderline and strain flags are caveats.
+These are clamped interval sums (not set-union measures like $C_q^{\cup}$ in host depletion, so boundary saturation at $1$ is non-injective); overlaps can inflate coverage, assuming $\sum_i b_i > 0$ and $L_q, L_r > 0$. Select maximum identity among hits meeting query coverage, breaking ties by coverage. Otherwise select maximum query coverage then identity. No hit or coverage below `min_partial_cover` gives `no_reference_match`. Component other than A gives `other_component`; component A gives `known_species` only if full query coverage and identity pass, otherwise `novel_species_candidate`. Low reference coverage adds `partial_genome` rather than preventing a known call. Borderline and strain flags are caveats.
 
 ```yaml
 species:

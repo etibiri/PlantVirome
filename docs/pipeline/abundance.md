@@ -3,7 +3,7 @@
 ## Algorithm
 Non-host reads are aligned to contigs with minimap2 `map-ont --secondary=no`. Filter each PAF record by identity. For read $q$ and contig $c$, sum query spans $A_{qc}=\sum_i(q_{ei}-q_{si})$. Assign the read to the contig with largest sum if $A_{qc}/L_q\geq0.5$ by default. Overlapping spans are not deduplicated. Depth increments every position in each assigned reference interval (not a base-resolved CIGAR pileup).
 
-$$\bar D_c=\frac{1}{L_c}\sum_j D_{cj},\quad B_c=\frac{1}{L_c}\sum_j\mathbf{1}(D_{cj}>0),\quad CV_c=\frac{\sigma_{pop}(D_c)}{\bar D_c}.$$
+$$\bar D_c=\frac{1}{L_c}\sum_j D_{cj},\quad B_c=\frac{1}{L_c}\sum_j\mathbf{1}(D_{cj}>0),\quad CV_c=\frac{\sigma_{\mathrm{pop}}(D_c)}{\bar D_c} \quad (L_c > 0,\; \bar D_c > 0).$$
 
 CV is zero when mean depth is zero. Detection requires $B_c\geq0.9$ by default. Relative abundance is $\bar D_c/\sum_{k\in detected}\bar D_k$ for detected contigs, otherwise zero.
 
