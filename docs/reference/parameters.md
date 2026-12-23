@@ -151,7 +151,7 @@ Unknown fields in model sections are forbidden; `databases`, `metadata`, `groups
 |---|---|---|---|
 | `min_length` | `int` | `200` | GenBank minimum sequence length Schema constraints: ge=1 |
 | `max_n_fraction` | `float` | `0.01` | ambiguous bases tolerated per contig Schema constraints: ge=0, le=1 |
-| `min_depth` | `float` | `20.0` | mean read depth needed to trust the consensus Schema constraints: ge=0 |
+| `min_depth` (consensus) | `float` | `20.0` | Minimum mean read depth across the consensus (distinct from per-base `min_depth` floor). Schema constraints: ge=0 |
 | `allowed_tiers` | `list[str]` | `['close', 'related']` | classify tiers eligible for submission |
 | `submit_partial` | `bool` | `False` | submit non-circular contigs too? |
 | `max_chimeric_fraction` | `float` | `0.5` | chimeric / (assigned + chimeric) reads above this -> review Schema constraints: ge=0, le=1 |
@@ -173,7 +173,7 @@ Unknown fields in model sections are forbidden; `databases`, `metadata`, `groups
 |---|---|---|---|
 | `min_identity` | `float` | `0.8` | Schema constraints: ge=0, le=1 |
 | `min_mapq` | `int` | `0` | 0 keeps reads from repeats such as the chloroplast inverted repeat Schema constraints: ge=0, le=255 |
-| `min_depth` | `int` | `10` | positions below this are "uncovered" (N in the consensus) Schema constraints: ge=1 |
+| `min_depth` (per-base) | `int` | `10` | Minimum per-position depth; positions below this are masked as `N` (distinct from mean-depth `min_depth`). Schema constraints: ge=1 |
 | `min_alt_frac` | `float` | `0.8` | organelle genomes are treated as homoplasmic Schema constraints: ge=0, le=1 |
 | `complete_breadth` | `float` | `0.9` | Coverage is reported PARTIAL if fewer positions than this reach min_depth. Schema constraints: ge=0, le=1 |
 
