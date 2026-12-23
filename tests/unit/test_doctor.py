@@ -40,6 +40,26 @@ def test_version_mismatch():
         assert row['version']=='2.9.1'
 
 
+def _probe_output(name, text, code=0):
+    from subprocess import CompletedProcess
+    with patch('plantvirome.doctor.shutil.which', return_value='/fake/'+name), \
+            patch('plantvirome.doctor.subprocess.run', return_value=CompletedProcess([], code, text, '')):
+        return probe(name, True)
+
+
+def test_sbatch_slurm_banner():
+    # DEV04-OBS-001: Slurm prints "slurm 22.05.9", without "sbatch" or "version".
+    for text, version in (('slurm 22.05.9\n', '22.05.9'), ('slurm-wlm 25.11.2\n', '25.11.2')):
+        row = _probe_output('sbatch', text)
+        assert (row['status'], row['version']) == ('PASS', version)
+
+
+def test_slurm_banner_alias_is_sbatch_only():
+    assert _probe_output('flye', 'slurm 22.05.9\n')['status'] == 'WARN'
+    assert _probe_output('sbatch', 'unexpected output\n')['status'] == 'WARN'
+    assert _probe_output('sbatch', 'slurm 22.05.9\n', code=1)['status'] == 'WARN'
+
+
 def test_exit_codes():
     report={'checks':[{'status':'WARN'}],'tools':[]}
     assert exit_code(report)==0

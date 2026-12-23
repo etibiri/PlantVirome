@@ -27,6 +27,7 @@ The format is based on Keep a Changelog, and this project follows Semantic Versi
 - Reject out-of-range numeric configuration values and inconsistent ranges.
 - Preserve satellite screening without a species threshold under stricter validation.
 - Reject non-mapping YAML documents rather than silently replacing falsey values with defaults.
+- Recognise the Slurm `slurm X.Y.Z` banner in `plantvirome doctor`, so `sbatch` no longer reports an inconclusive version probe.
 
 ### Added (analysis provenance)
 

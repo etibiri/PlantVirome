@@ -22,6 +22,9 @@ TOOLS = {
     'tabix': (None, '--version'), 'checkv': (None, '--version'), 'sbatch': (None, '--version'),
 }
 
+# Version banners that do not print the executable name, e.g. "slurm 22.05.9".
+BANNER_NAMES = {'sbatch': 'slurm'}
+
 
 def required_tools(cfg: Config, steps: list[str], slurm: bool = False) -> set[str]:
     s = set(steps)
@@ -76,8 +79,9 @@ def probe(name: str, required: bool) -> dict:
         output = (p.stdout + '\n' + p.stderr).strip()
         # Restrict matching to a version-like token on a version/name line or a bare version.
         version = None
+        names = '|'.join(map(re.escape, {name, BANNER_NAMES.get(name, name)}))
         for line in output.splitlines():
-            if re.search(r'version|'+re.escape(name)+r'|^v?\d+\.\d+', line, re.I):
+            if re.search(r'version|'+names+r'|^v?\d+\.\d+', line, re.I):
                 m = re.search(r'(?<!\d)v?(\d+\.\d+(?:\.\d+)?)(?!\d)', line)
                 if m:
                     version = m.group(1)
