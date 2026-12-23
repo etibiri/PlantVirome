@@ -15,6 +15,25 @@ from ..software_identity import build_software_identity
 from ..transactional import transactional
 
 
+def write_panel(refs, panel: Path) -> None:
+    """Concatenate reference FASTA files, plain or gzip, into one uncompressed panel.
+
+    Copying raw bytes silently dropped every file after a gzip reference (zlib ignores
+    trailing data after a gzip member) and glued headers to a final line without a newline.
+    """
+    with open(panel, "wb") as w:
+        for r in refs:
+            with open(r, "rb") as probe:
+                gzipped = probe.read(2) == b"\x1f\x8b"
+            last = b"\n"
+            with (gzip.open(r, "rb") if gzipped else open(r, "rb")) as fh:
+                while chunk := fh.read(1 << 20):
+                    w.write(chunk)
+                    last = chunk[-1:]
+            if last != b"\n":
+                w.write(b"\n")
+
+
 def host_read_ids(paf: Path, min_cov: float, min_identity: float) -> set[str]:
     """Reads whose union of aligned query intervals covers >= min_cov of the read."""
     spans: dict[str, tuple[int, list[tuple[int, int]]]] = {}
@@ -59,10 +78,7 @@ def run_hostdeplete(cfg: Config, sampledir: Path, threads: int, force: bool = Fa
     refs = cfg.host.references
     if refs:
         panel = out / "host_panel.fa"
-        with open(panel, "wb") as w:
-            for r in refs:
-                with open(r, "rb") as fh:
-                    shutil.copyfileobj(fh, w)
+        write_panel(refs, panel)
         paf = out / "host.paf"
         run(["minimap2", "-c", "-x", "map-ont", "-t", threads, "--secondary=no", panel, reads],
             stdout=paf)

@@ -28,6 +28,7 @@ The format is based on Keep a Changelog, and this project follows Semantic Versi
 - Preserve satellite screening without a species threshold under stricter validation.
 - Reject non-mapping YAML documents rather than silently replacing falsey values with defaults.
 - Recognise the Slurm `slurm X.Y.Z` banner in `plantvirome doctor`, so `sbatch` no longer reports an inconclusive version probe.
+- Build the host-depletion panel from decompressed references: a gzip genome no longer silently drops the references listed after it (e.g. the chloroplast), and a missing final newline no longer glues FASTA headers.
 
 ### Added (analysis provenance)
 
