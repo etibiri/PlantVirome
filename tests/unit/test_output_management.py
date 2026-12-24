@@ -35,9 +35,16 @@ def test_qc_owned_outputs(tmp_path):
 def test_unregistered_step(tmp_path):
 
     assert owned_output_paths(
-        "satellite",
+        "genbank",
         tmp_path,
     ) == ()
+
+
+def test_migrated_legacy_steps_are_registered(tmp_path):
+    assert {p.name for p in owned_output_paths("satellite", tmp_path)} == {"satellites.tsv"}
+    assert {p.name for p in owned_output_paths("abundance", tmp_path)} >= {"abundance.tsv", "chimeras.tsv"}
+    assert {p.name for p in owned_output_paths("variety", tmp_path)} >= {
+        "coverage.tsv", "variants.tsv", "consensus.fasta"}
 
 
 def test_species_owned_outputs(tmp_path):

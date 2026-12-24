@@ -22,11 +22,13 @@ vary by subfamily: set them per group in the config.
 import csv
 import re
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from ..config import Config, Species
 from ..logging import event
-from ..provenance import tracked
-from ..runner import mark_done, run, step_done
+from ..runner import run
+from ..software_identity import build_software_identity
+from ..transactional import transactional
 from .assemble import read_fasta
 from .species import call, parse_paf, read_refs, reference_origin
 
@@ -50,51 +52,49 @@ def protein_hints(classify_tsv: Path) -> dict[str, str]:
                 if SAT_LINEAGE.search(r["lineage"] + " " + r["name"])}
 
 
-@tracked("satellite")
+@transactional("satellite", software_provider=build_software_identity)
 def run_satellite(cfg: Config, sampledir: Path, threads: int, force: bool = False) -> None:
     out = sampledir / "satellite"
-    if step_done(out) and not force:
-        event("satellite skipped (done)", sample=sampledir.name)
-        return
     out.mkdir(parents=True, exist_ok=True)
     s = cfg.satellite
     if not s.groups:
         event("no satellite.groups configured; satellite step skipped", sample=sampledir.name)
-        mark_done(out)
         return
     contigs = read_fasta(sampledir / "assemble" / "contigs.fasta")
     hints = protein_hints(sampledir / "classify" / "taxonomy.tsv")
 
     best: dict[str, tuple] = {}   # contig -> (sort key, row fields)
-    for name, g in s.groups.items():
-        sub = {k: v for k, v in contigs.items() if g.min_length <= len(v) <= g.max_length}
-        if not sub:
-            continue
-        fa, paf = out / f"{name}.fa", out / f"{name}.paf"
-        fa.write_text("".join(f">{k}\n{v}\n" for k, v in sub.items()))
-        run(["minimap2", "-x", "asm20", "-c", "-N", 100, "-p", 0.3, "-t", threads, g.reference, fa],
-            stdout=paf)
-        refs = read_refs(g.reference, component="A")
-        ref_lengths = {k: len(v) for k, v in read_fasta(g.reference).items()}
-        hits, pieces = parse_paf(paf, {k: len(v) for k, v in sub.items()}, ref_lengths)
-        fa.unlink()
-        paf.unlink()
-        sp = Species(species_threshold=g.species_threshold if g.species_threshold is not None else 1.0, min_cover=s.min_cover,
-                     min_partial_cover=s.min_partial_cover, min_ref_cover=s.min_ref_cover,
-                     borderline_margin=s.borderline_margin if g.species_threshold is not None else 0.0)
-        for contig, seq in sub.items():
-            c = call(hits.get(contig, {}), refs, sp)
-            if c["call"] == "no_reference_match":
+    with TemporaryDirectory(prefix=".satellite-", dir=out) as tmp:
+        scratch = Path(tmp)
+        for name, g in s.groups.items():
+            sub = {k: v for k, v in contigs.items() if g.min_length <= len(v) <= g.max_length}
+            if not sub:
                 continue
-            strand, pos = reference_origin(pieces[(contig, c["ref"])], len(seq))
-            r = refs[c["ref"]]
-            row = [contig, len(seq), name, r["acc"], r["species"], r["taxid"], f"{c['identity']:.3f}",
-                   f"{c['cover']:.2f}", satellite_call(c["call"], g.species_threshold is not None),
-                   c["caveat"], strand, pos, ref_lengths[c["ref"]], f"{c['ref_cover']:.2f}",
-                   hints.get(contig, "")]
-            key = (c["identity"], c["cover"])
-            if contig not in best or key > best[contig][0]:
-                best[contig] = (key, row)
+            fa, paf = scratch / f"{name}.fa", scratch / f"{name}.paf"
+            fa.write_text("".join(f">{k}\n{v}\n" for k, v in sub.items()))
+            run(["minimap2", "-x", "asm20", "-c", "-N", 100, "-p", 0.3, "-t", threads, g.reference, fa],
+                stdout=paf)
+            refs = read_refs(g.reference, component="A")
+            ref_lengths = {k: len(v) for k, v in read_fasta(g.reference).items()}
+            hits, pieces = parse_paf(paf, {k: len(v) for k, v in sub.items()}, ref_lengths)
+            fa.unlink()
+            paf.unlink()
+            sp = Species(species_threshold=g.species_threshold if g.species_threshold is not None else 1.0, min_cover=s.min_cover,
+                         min_partial_cover=s.min_partial_cover, min_ref_cover=s.min_ref_cover,
+                         borderline_margin=s.borderline_margin if g.species_threshold is not None else 0.0)
+            for contig, seq in sub.items():
+                c = call(hits.get(contig, {}), refs, sp)
+                if c["call"] == "no_reference_match":
+                    continue
+                strand, pos = reference_origin(pieces[(contig, c["ref"])], len(seq))
+                r = refs[c["ref"]]
+                row = [contig, len(seq), name, r["acc"], r["species"], r["taxid"], f"{c['identity']:.3f}",
+                       f"{c['cover']:.2f}", satellite_call(c["call"], g.species_threshold is not None),
+                       c["caveat"], strand, pos, ref_lengths[c["ref"]], f"{c['ref_cover']:.2f}",
+                       hints.get(contig, "")]
+                key = (c["identity"], c["cover"])
+                if contig not in best or key > best[contig][0]:
+                    best[contig] = (key, row)
 
     with open(out / "satellites.tsv", "w") as fh:
         fh.write(HEADER)
@@ -106,4 +106,3 @@ def run_satellite(cfg: Config, sampledir: Path, threads: int, force: bool = Fals
                                              "protein_only_candidate", "", "", "", "", "", taxon])) + "\n")
     event("satellite done", sample=sampledir.name, nucleotide=len(best),
           protein_only=sum(1 for c in hints if c not in best))
-    mark_done(out)
