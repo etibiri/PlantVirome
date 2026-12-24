@@ -74,6 +74,11 @@ OWNED_OUTPUTS: dict[str, tuple[str, ...]] = {
         "taxonomy.tsv",
         "diamond.tsv",
     ),
+    "abundance": (
+        "abundance.tsv",
+        "chimeras.tsv",
+        "reads_vs_contigs.paf",
+    ),
 }
 
 

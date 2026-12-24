@@ -12,8 +12,9 @@ from pathlib import Path
 
 from ..config import Config
 from ..logging import event
-from ..provenance import tracked
-from ..runner import mark_done, run, step_done
+from ..runner import run
+from ..software_identity import build_software_identity
+from ..transactional import transactional
 from .assemble import read_fasta
 
 
@@ -67,12 +68,9 @@ def depth_profile(rows: list[tuple], length: int) -> list[int]:
     return depth
 
 
-@tracked("abundance")
+@transactional("abundance", software_provider=build_software_identity)
 def run_abundance(cfg: Config, sampledir: Path, threads: int, force: bool = False) -> None:
     out = sampledir / "abundance"
-    if step_done(out) and not force:
-        event("abundance skipped (done)", sample=sampledir.name)
-        return
     out.mkdir(parents=True, exist_ok=True)
     contigs = sampledir / "assemble" / "contigs.fasta"
     reads = sampledir / "hostdeplete" / "reads.nonhost.fastq.gz"
@@ -117,4 +115,3 @@ def run_abundance(cfg: Config, sampledir: Path, threads: int, force: bool = Fals
         for (x, y), n in sorted(pairs.items()):
             fh.write(f"{x}\t{y}\t{n}\n")
     event("abundance done", sample=sampledir.name, contigs=len(lengths), mapped_reads=len(assigned))
-    mark_done(out)
