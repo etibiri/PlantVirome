@@ -79,6 +79,13 @@ OWNED_OUTPUTS: dict[str, tuple[str, ...]] = {
         "chimeras.tsv",
         "reads_vs_contigs.paf",
     ),
+    "variety": (
+        "coverage.tsv",
+        "variants.tsv",
+        "consensus.fasta",
+        "refs.fa",
+        "reads_vs_refs.paf",
+    ),
 }
 
 

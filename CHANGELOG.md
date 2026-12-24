@@ -26,6 +26,7 @@ The format is based on Keep a Changelog, and this project follows Semantic Versi
 
 ### Fixed
 
+- `variety` now uses the transactional cache: a change of its configuration, of the QC reads or of the variety references recomputes it, and adding references after a run without references no longer answers `skipped (done)`. Variety results written by earlier versions are recomputed once.
 - `abundance` now uses the transactional cache: a change of its configuration or of its inputs (contigs, non-host reads) recomputes it, where the `.done` marker alone used to serve a stale result silently. Abundance results written by earlier versions are recomputed once.
 - `diversity` and `genbank` no longer serve stale results when an upstream file they read (contigs, abundance, taxonomy, satellites, contamination) or their own configuration section changes; completion is now bound to a digest of those inputs, not only to the Species table. Results written by earlier versions are recomputed once.
 - Honor CLI thread overrides in GenBank processing and reject non-positive CLI thread counts.

@@ -18,8 +18,9 @@ from pathlib import Path
 
 from ..config import Config
 from ..logging import event
-from ..provenance import tracked
-from ..runner import mark_done, run, step_done
+from ..runner import run
+from ..software_identity import build_software_identity
+from ..transactional import transactional
 from .assemble import read_fasta
 
 CS = re.compile(r":(\d+)|\*([a-z])([a-z])|\+([a-z]+)|-([a-z]+)")
@@ -59,17 +60,13 @@ def depth_array(diff: dict[int, int], length: int) -> list[int]:
     return out
 
 
-@tracked("variety")
+@transactional("variety", software_provider=build_software_identity)
 def run_variety(cfg: Config, sampledir: Path, threads: int, force: bool = False) -> None:
     out = sampledir / "variety"
-    if step_done(out) and not force:
-        event("variety skipped (done)", sample=sampledir.name)
-        return
     out.mkdir(parents=True, exist_ok=True)
     refs = cfg.host.variety_references
     if not refs:
         event("no host.variety_references configured; variety step skipped", sample=sampledir.name)
-        mark_done(out)
         return
     v = cfg.variety
     panel = out / "refs.fa"
@@ -104,4 +101,3 @@ def run_variety(cfg: Config, sampledir: Path, threads: int, force: bool = False)
     (out / "consensus.fasta").write_text("".join(consensus))
     panel.unlink()
     event("variety done", sample=sampledir.name, refs=len(seqs), variants=len(var_rows))
-    mark_done(out)
