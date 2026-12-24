@@ -70,7 +70,8 @@ def test_cache_contract(case, change):
         cfg.locking.timeout_seconds = 12
     species.run_species(cfg, sample, 2 if change == "threads" else 1, force=change == "force")
     current = json.loads(cache.read_text())["producer_attempt_id"]
-    assert (current == original) == (change == "unrelated")
+    # species results do not depend on threads (OBS-011): like an unrelated change, a cache hit
+    assert (current == original) == (change in ("unrelated", "threads"))
     assert (out / "species.tsv").read_text() == species.HEADER
 
 

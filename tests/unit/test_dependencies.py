@@ -10,6 +10,7 @@ from plantvirome.dependencies import (
     DEPENDENCY_SCHEMA_VERSION,
     configuration_digest,
     configuration_projection,
+    THREAD_INDEPENDENT_STEPS,
     effective_threads,
     is_configured,
     retains_raw_reads,
@@ -69,7 +70,7 @@ def test_all_step_projections(step):
     )
 
     assert result["step"] == step
-    assert result["threads"] == 8
+    assert result["threads"] == (None if step in THREAD_INDEPENDENT_STEPS else 8)
 
     assert (
         result["dependency_schema_version"]
@@ -463,3 +464,17 @@ def test_infrastructure_settings_do_not_change_digest(step):
         configuration_digest(step, a)
         == configuration_digest(step, b)
     )
+
+
+@pytest.mark.parametrize("step", ["species", "satellite", "abundance", "variety"])
+def test_thread_independent_steps_share_one_digest(step):
+    cfg = Config()
+    assert configuration_digest(step, cfg, threads=2) == configuration_digest(step, cfg, threads=16)
+    with pytest.raises(ValueError):
+        configuration_digest(step, cfg, threads=0)
+
+
+@pytest.mark.parametrize("step", ["qc", "hostdeplete", "rca", "assemble", "classify"])
+def test_other_steps_keep_threads_in_the_digest(step):
+    cfg = Config()
+    assert configuration_digest(step, cfg, threads=2) != configuration_digest(step, cfg, threads=16)

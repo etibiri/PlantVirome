@@ -19,6 +19,13 @@ from .fingerprint import canonical_digest
 
 DEPENDENCY_SCHEMA_VERSION = 1
 
+# Steps whose results do not depend on the thread count: minimap2 output is
+# reproducible across -t and the rest is single-threaded Python. Their cache
+# key ignores threads, so `submit` (per-step threads) and `run` (config threads)
+# share one cache. Every other step keeps threads in its key because an external
+# tool (assembler, aligner with heuristics) may change results with it.
+THREAD_INDEPENDENT_STEPS = frozenset({"species", "satellite", "abundance", "variety"})
+
 
 # ============================================================
 # STEP VALIDATION
@@ -101,17 +108,22 @@ def configuration_projection(
 
     Effective thread counts are retained conservatively because
     multithreaded external tools may produce different results
-    under different execution settings.
+    under different execution settings, except for the steps in
+    THREAD_INDEPENDENT_STEPS. The thread count is still validated.
     """
 
     validate_step(step)
 
+    effective_threads(cfg, threads)          # reject invalid values for every step
     data = cfg.model_dump(mode="json")
 
     projection: dict[str, Any] = {
         "dependency_schema_version": DEPENDENCY_SCHEMA_VERSION,
         "step": step,
-        "threads": effective_threads(cfg, threads),
+        "threads": (
+            None if step in THREAD_INDEPENDENT_STEPS
+            else effective_threads(cfg, threads)
+        ),
         "configured": is_configured(step, cfg),
         "parameters": data[step],
     }

@@ -14,6 +14,7 @@ The format is based on Keep a Changelog, and this project follows Semantic Versi
 
 ### Changed
 
+- The cache key of `species`, `satellite`, `abundance` and `variety` no longer includes the thread count: their results do not depend on it, so `submit` (per-step threads) and `run` (global threads) share one cache. Other steps keep threads in their key. Cached `species` results are recomputed once.
 - Steps served from the cache (qc, hostdeplete, rca, assemble, classify, species) now log `<step> skipped (done)`, like the other steps; they were silent.
 - `diversity` now logs which samples without any vOTU are left out of beta diversity and PCoA.
 - Updated command-line help messages.
