@@ -14,6 +14,8 @@ The format is based on Keep a Changelog, and this project follows Semantic Versi
 
 ### Changed
 
+- Steps served from the cache (qc, hostdeplete, rca, assemble, classify, species) now log `<step> skipped (done)`, like the other steps; they were silent.
+- `diversity` now logs which samples without any vOTU are left out of beta diversity and PCoA.
 - Updated command-line help messages.
 - Pinned candidate bioinformatics dependency versions to improve reproducibility.
 

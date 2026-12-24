@@ -100,3 +100,24 @@ def test_fragments_do_not_bridge_genomes(tmp_path):
     votus = (tmp_path / "cohort" / "diversity" / "votus.tsv").read_text()
     assert "s1_c3" not in votus                                   # 250 bp: below min_contig_length
     assert len(set(l.split("\t")[1] for l in votus.splitlines()[1:])) == 2   # A and B stay apart
+
+
+def test_sample_without_votu_is_reported(tmp_path, caplog):
+    """A sample with no vOTU is left out of beta/PCoA: that must be logged, not silent."""
+    rng = random.Random(3)
+    seqs = {s: rand_seq(rng, 2000) for s in ("a", "b", "c")}
+    for s in ("a", "b", "c", "empty"):
+        (tmp_path / s / "assemble").mkdir(parents=True)
+        (tmp_path / s / "abundance").mkdir()
+        (tmp_path / s / "abundance" / ".done").touch()
+        cs = {f"{s}_c1": seqs[s]} if s != "empty" else {}
+        (tmp_path / s / "assemble" / "contigs.fasta").write_text("".join(f">{k}\n{v}\n" for k, v in cs.items()))
+        (tmp_path / s / "abundance" / "abundance.tsv").write_text(
+            "contig\tlength\treads\tmean_depth\tdepth_cv\tbreadth\tdetected\trel_abundance\tchimeric_reads\n"
+            + "".join(f"{k}\t{len(v)}\t10\t100\t0.1\t1\tTrue\t0.5\t0\n" for k, v in cs.items()))
+    with caplog.at_level("INFO", logger="plantvirome"):
+        run_diversity(Config(), tmp_path, None, 2)
+    left_out = [r for r in caplog.records if r.getMessage().startswith("samples without any vOTU")]
+    assert len(left_out) == 1 and left_out[0].fields == {"samples": ["empty"]}
+    beta_head = (tmp_path / "cohort" / "diversity" / "beta_bray_curtis.tsv").read_text().splitlines()[0]
+    assert "empty" not in beta_head

@@ -9,10 +9,13 @@ Scientific functions must not manage their own completion markers.
 import functools
 import inspect
 
+from pathlib import Path
+
 from typing import Any
 
 from .dependencies import validate_step
 from .execution import execute_step
+from .logging import event
 from .cache import SoftwareProvider
 from .provenance_observer import ProvenanceObserver
 
@@ -81,6 +84,12 @@ def transactional(
                 require_provenance=cfg.provenance.enabled,
                 **context,
             )
+
+            if not result.executed:
+                # Cached or unconfigured: say so, the step body never ran.
+                sampledir = context["sampledir"]
+                state = "done" if result.status == "skipped_cached" else result.status.removeprefix("skipped_")
+                event(f"{step} skipped ({state})", **({"sample": Path(sampledir).name} if sampledir else {}))
 
             # Existing scientific steps return None.
             # Preserve the underlying function's return value

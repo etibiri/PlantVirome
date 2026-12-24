@@ -594,3 +594,18 @@ def test_disabled_cache_reexecutes(project):
     assert not cache_path(
         sample / "qc"
     ).exists()
+
+
+def test_cached_step_logs_skip(project, caplog):
+    """A step served from the cache must say so (it used to be silent)."""
+    cfg, sample, reads = project
+    run_qc = make_qc([])
+    run_qc(cfg, sample, 4)
+    with caplog.at_level("INFO", logger="plantvirome"):
+        run_qc(cfg, sample, 4)
+    hits = [r for r in caplog.records if r.getMessage() == "qc skipped (done)"]
+    assert len(hits) == 1 and hits[0].fields == {"sample": "sample01"}
+    caplog.clear()
+    with caplog.at_level("INFO", logger="plantvirome"):
+        run_qc(cfg, sample, 4, force=True)
+    assert not [r for r in caplog.records if "skipped" in r.getMessage()]

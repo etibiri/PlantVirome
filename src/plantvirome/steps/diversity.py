@@ -230,6 +230,9 @@ def run_diversity(cfg: Config, outdir: Path, samples: list[str] | None, threads:
 
     keep = [i for i in real if depth_t[i].sum() > 0]
     names = [samples[i] for i in keep]
+    if len(keep) < len(real):
+        event("samples without any vOTU left out of beta diversity and PCoA",
+              samples=[samples[i] for i in real if i not in keep])
     if len(keep) >= 2:
         dists = beta(depth_t[keep])
         for name, m in dists.items():
