@@ -82,6 +82,41 @@ class TestConsumerState(unittest.TestCase):
             self.consume()
         self.assertFalse(step_done(self.out))
 
+    def test_upstream_files_and_own_config(self):
+        """Any upstream file the consumer reads, and its own config, make it stale (not only Species)."""
+        ab = self.sample / "abundance/abundance.tsv"
+        ab.parent.mkdir()
+        ab.write_text("D1")
+        self.consume()
+        self.consume()                                 # unchanged inputs: served from the cache
+        self.assertEqual(len(self.calls), 1)
+        ab.write_text("D2")                            # abundance republished
+        self.consume()
+        self.assertEqual(len(self.calls), 2)
+        self.consume()
+        self.assertEqual(len(self.calls), 2)
+        sat = self.sample / "satellite/satellites.tsv"  # a file that did not exist appears
+        sat.parent.mkdir()
+        sat.write_text("S1")
+        self.consume()
+        self.assertEqual(len(self.calls), 3)
+        self.cfg.genbank.min_depth = self.cfg.genbank.min_depth + 1   # its own configuration
+        self.consume()
+        self.assertEqual(len(self.calls), 4)
+        (self.root / "cohort/diversity").mkdir(parents=True)          # contamination written by diversity
+        (self.root / "cohort/diversity/contamination.tsv").write_text("C1")
+        self.consume()
+        self.assertEqual(len(self.calls), 5)
+
+    def test_upstream_file_changed_during_run(self):
+        ab = self.sample / "abundance/abundance.tsv"
+        ab.parent.mkdir()
+        ab.write_text("D1")
+        self.after = lambda: ab.write_text("D2")
+        with self.assertRaisesRegex(RuntimeError, "changed during"):
+            self.consume()
+        self.assertFalse(step_done(self.out))
+
     def test_concurrent_calls(self):
         with ThreadPoolExecutor(2) as pool:
             list(pool.map(lambda _: self.consume(), range(2)))

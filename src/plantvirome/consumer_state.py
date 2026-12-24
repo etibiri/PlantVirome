@@ -1,4 +1,5 @@
-"""Bind downstream completion to the Species inputs actually read."""
+"""Bind downstream completion to the inputs the consumer actually read: the Species table
+and the upstream result files, plus its own configuration section."""
 import functools
 import hashlib
 import inspect
@@ -13,6 +14,15 @@ from .runner import mark_done
 from .species_access import species_table as guarded_table
 
 STAMP = ".species-inputs.json"
+# Upstream files each consumer reads, relative to a sample directory. The consumer is stale as
+# soon as one of them changes, whichever step produced it (migrated or not).
+INPUT_FILES = {
+    "diversity": ("assemble/contigs.fasta", "abundance/abundance.tsv",
+                  "classify/taxonomy.tsv", "satellite/satellites.tsv"),
+    "genbank": ("assemble/contigs.fasta", "assemble/contigs.tsv", "classify/taxonomy.tsv",
+                "abundance/abundance.tsv", "satellite/satellites.tsv",
+                "../cohort/diversity/contamination.tsv"),
+}
 _active = ContextVar("consumer_species_inputs", default=None)
 
 
@@ -44,15 +54,43 @@ def species_table(sample):
         yield table
 
 
-def _snapshot(samples, enabled):
+def _file_digest(path):
+    if path is None or not path.is_file():
+        return None
+    h = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1048576), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def _config_identity(cfg, step):
+    """Digest of the consumer's own configuration section and the files it names."""
+    if cfg is None:
+        return None
+    section = getattr(cfg, step)
+    dump = json.dumps(section.model_dump(mode="json"), sort_keys=True, default=str)
+    files = {}
+    if step == "genbank":
+        files["metadata_csv"] = _file_digest(section.metadata_csv)
+    return {"section": hashlib.sha256(dump.encode()).hexdigest(), "files": files}
+
+
+def _snapshot(samples, enabled, step=None, cfg=None):
     inputs = []
     for sample in samples:
         value = None
         if enabled:
             with guarded_table(sample) as table:
                 value = _identity(sample, table)
-        inputs.append({"sample": str(sample.absolute()), "species": value})
-    return {"schema": 1, "enabled": enabled, "inputs": inputs}
+        row = {"sample": str(sample.absolute()), "species": value}
+        if step in INPUT_FILES:
+            row["files"] = {rel: _file_digest(sample / rel) for rel in INPUT_FILES[step]}
+        inputs.append(row)
+    snapshot = {"schema": 2, "enabled": enabled, "inputs": inputs}
+    if step in INPUT_FILES:
+        snapshot["config"] = _config_identity(cfg, step)
+    return snapshot
 
 
 def _matches(out, snapshot):
@@ -81,7 +119,7 @@ def finish_consumer(out):
     if enabled and any(observed.get(s) != row["species"]
                        for s, row in zip(samples, expected["inputs"])):
         raise RuntimeError("Species read differs from initial snapshot")
-    if _snapshot(samples, enabled) != expected:
+    if _snapshot(samples, enabled, active["step"], active["cfg"]) != expected:
         raise RuntimeError("Species changed during downstream execution")
     atomic_json(out / STAMP, expected)
     mark_done(out)
@@ -113,11 +151,11 @@ def species_dependent(step):
                     samples, enabled = [root], True
                 marker = out / ".done"
                 try:
-                    snapshot = _snapshot(samples, enabled)
+                    snapshot = _snapshot(samples, enabled, step, params["cfg"])
                     if params["force"] or not _matches(out, snapshot):
                         marker.unlink(missing_ok=True)
-                    token = _active.set(dict(samples=samples, enabled=enabled,
-                                             observed={}, snapshot=snapshot))
+                    token = _active.set(dict(samples=samples, enabled=enabled, step=step,
+                                             cfg=params["cfg"], observed={}, snapshot=snapshot))
                     try:
                         return fn(*bound.args, **bound.kwargs)
                     finally:

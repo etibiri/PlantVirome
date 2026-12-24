@@ -25,6 +25,7 @@ The format is based on Keep a Changelog, and this project follows Semantic Versi
 
 ### Fixed
 
+- `diversity` and `genbank` no longer serve stale results when an upstream file they read (contigs, abundance, taxonomy, satellites, contamination) or their own configuration section changes; completion is now bound to a digest of those inputs, not only to the Species table. Results written by earlier versions are recomputed once.
 - Honor CLI thread overrides in GenBank processing and reject non-positive CLI thread counts.
 - Reject out-of-range numeric configuration values and inconsistent ranges.
 - Preserve satellite screening without a species threshold under stricter validation.

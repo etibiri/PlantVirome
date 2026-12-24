@@ -121,3 +121,36 @@ def test_sample_without_votu_is_reported(tmp_path, caplog):
     assert len(left_out) == 1 and left_out[0].fields == {"samples": ["empty"]}
     beta_head = (tmp_path / "cohort" / "diversity" / "beta_bray_curtis.tsv").read_text().splitlines()[0]
     assert "empty" not in beta_head
+
+
+def test_republished_abundance_refreshes_the_cohort(tmp_path):
+    """diversity used to keep serving its table after abundance was republished (silent stale result)."""
+    rng = random.Random(4)
+    seqs = {s: rand_seq(rng, 2000) for s in ("a", "b")}
+
+    def write(depth_b):
+        for s in seqs:
+            (tmp_path / s / "assemble").mkdir(parents=True, exist_ok=True)
+            (tmp_path / s / "abundance").mkdir(exist_ok=True)
+            (tmp_path / s / "abundance" / ".done").touch()
+            (tmp_path / s / "assemble" / "contigs.fasta").write_text(f">{s}_c1\n{seqs[s]}\n")
+            depth = depth_b if s == "b" else 100
+            (tmp_path / s / "abundance" / "abundance.tsv").write_text(
+                "contig\tlength\treads\tmean_depth\tdepth_cv\tbreadth\tdetected\trel_abundance\tchimeric_reads\n"
+                f"{s}_c1\t2000\t10\t{depth}\t0.1\t1\tTrue\t0.5\t0\n")
+
+    def column_b():
+        rows = (tmp_path / "cohort" / "diversity" / "votu_table.tsv").read_text().splitlines()[1:]
+        return sorted(float(r.split("\t")[-1]) for r in rows)
+
+    cfg = Config()
+    write(100)
+    run_diversity(cfg, tmp_path, None, 2)
+    table = tmp_path / "cohort" / "diversity" / "votu_table.tsv"
+    before = table.stat().st_mtime_ns
+    run_diversity(cfg, tmp_path, None, 2)
+    assert table.stat().st_mtime_ns == before          # unchanged inputs: not recomputed
+    assert column_b() == [0.0, 100.0]
+    write(900)
+    run_diversity(cfg, tmp_path, None, 2)
+    assert column_b() == [0.0, 900.0]                  # republished abundance is followed
