@@ -20,6 +20,7 @@ from .steps import satellite as satellite_step
 from .steps import species as species_step
 from .steps import qc as qc_step
 from .steps import annotate as annotate_step
+from .steps import deletions as deletions_step
 from .steps import report as report_step
 from .slurm import submit as slurm_submit
 from .slurm import write_scripts
@@ -401,6 +402,20 @@ def annotate(
 ) -> None:
     """Name genes by homology to reference proteins and check each genome for missing/truncated genes."""
     annotate_step.run_annotate(fasta, proteins, outdir, threads, min_aa, expect_min_aa)
+
+
+@app.command()
+def deletions(
+    reads: Path = typer.Argument(..., exists=True, help="Reads (FASTQ, e.g. hostdeplete/reads.nonhost.fastq.gz)."),
+    refs: Path = typer.Option(..., exists=True, help="Circular reference genomes (FASTA)."),
+    outdir: Path = typer.Option(Path("deletions")),
+    threads: int = typer.Option(4, min=1),
+    min_del: int = typer.Option(200, min=1, help="Smallest deletion called (bp)."),
+    min_reads: int = typer.Option(5, min=1, help="Reads needed to call a variant."),
+    tol: int = typer.Option(10, min=0, help="Breakpoints this close (bp) are one variant."),
+) -> None:
+    """Find deleted (defective) molecules of circular genomes from split read alignments."""
+    typer.echo(deletions_step.run_deletions(reads, refs, outdir, threads, min_del, min_reads, tol))
 
 
 @app.command("download-refs")
