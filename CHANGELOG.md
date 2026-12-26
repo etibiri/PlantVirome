@@ -11,6 +11,9 @@ The format is based on Keep a Changelog, and this project follows Semantic Versi
 - Standard `--version` and `-V` command-line options.
 - Automated tests for package version consistency.
 - Automated tests for CLI version commands.
+- `plantvirome polish CONTIGS READS --model MODEL`: polish any FASTA with Medaka, outside `assemble`. Sequences are treated as circular and padded so the junction is polished too; `--linear` runs Medaka on them unchanged. Writes `polished.fasta` and `polish.tsv`. Medaka stays an optional install: `pip install "plantvirome[medaka]"` (it pulls PyTorch; `bgzip` and `tabix` must be on the `PATH`). Without it the command stops with a message naming the extra.
+- `plantvirome deletions READS --refs REFS`: finds deleted (defective) molecules of circular genomes from split read alignments and writes `deletions.tsv` (`ref`, `ref_len`, `end`, `start`, `deleted_bp`, `reads`, `junctions`, `read_fraction`). A concatemer read counts once per read however many laps it makes.
+- `assemble/contigs.tsv` has a `multi_tandem` column: `True` for a Flye contig in which TideHunter finds several tandem regions (a mosaic of concatemers, not a single genome). Such contigs are left uncollapsed, as before; they are now flagged.
 
 ### Changed
 
@@ -36,6 +39,20 @@ The format is based on Keep a Changelog, and this project follows Semantic Versi
 - Reject non-mapping YAML documents rather than silently replacing falsey values with defaults.
 - Recognise the Slurm `slurm X.Y.Z` banner in `plantvirome doctor`, so `sbatch` no longer reports an inconclusive version probe.
 - Build the host-depletion panel from decompressed references: a gzip genome no longer silently drops the references listed after it (e.g. the chloroplast), and a missing final newline no longer glues FASTA headers.
+- `classify` assigns the last common ancestor through explicit query identifiers instead of positions, so hits without a taxon identifier can no longer cause a silent taxonomic misassignment; homology statistics are kept for unresolved taxonomy and lineage responses are validated.
+- `species` rejects PAF alignments with inconsistent counts or spans.
+- Contig identities stay specific to their sample across samples; vOTU representatives are deterministic; contamination provenance is kept; duplicate GenBank identifiers are prevented, invalid reference origins are rejected and feature-table qualifiers are normalised.
+
+### Security
+
+- Slurm sample identifiers and directives are validated, and GenBank output fields are sanitised.
+- `urlopen` calls have timeouts, staging files are written safely, and the download script uses HTTPS.
+
+### Added (transactional execution)
+
+- A shared transactional cache runs `qc`, `hostdeplete`, `rca`, `assemble`, `classify` and `species` (and, since the entries under Fixed, `satellite`, `variety` and `abundance`): outputs are published only once complete, an interrupted attempt is detected and its outputs are quarantined, and a change of configuration, inputs or required resources recomputes the step and the steps that read its outputs, not the others.
+- `species` records pending and committed publication states; `genbank`, `diversity` and `report` check the Species table under the execution lock, and cache symlinks are rejected.
+- `classify` validates its resources before running.
 
 ### Added (analysis provenance)
 
