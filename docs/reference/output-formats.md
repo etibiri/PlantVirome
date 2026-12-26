@@ -44,6 +44,7 @@ Paths below are relative to `<outdir>/<sample>/` unless explicitly marked cohort
 | coverage | Unit cluster size or Flye-reported coverage, method dependent |
 | circular | Boolean circularity flag, not experimental proof |
 | circ_support | Unit count or Flye multimer copy support; not comparable across methods |
+| multi_tandem | `True` for a Flye contig holding several tandem-repeat regions (a mosaic of concatemers, left uncollapsed); not a single genome |
 
 ### `classify/taxonomy.tsv`
 
