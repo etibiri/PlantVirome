@@ -177,8 +177,10 @@ bipartite/ssDNA genomes ~3 kb). Chimeras between near-identical genomes can look
   re-fixes. Contigs under 300 bp, without read support, or whose length changes by more
   than 5 % stay unpolished. Pre-polish sequences are in `contigs.prepolish.fasta`.
   Medaka is **not** in `environment.yml` (heavy, and its conda solve was not tested with the
-  other tools here): install it in its own environment and put `medaka_consensus`, `bgzip`
-  and `tabix` on the `PATH`. On two real SUP contigs (barcode01, about 2.8 kb), Racon changed
+  other tools here): install it with `pip install "plantvirome[medaka]"` (pulls PyTorch) or in
+  its own environment, and put `medaka_consensus`, `bgzip` and `tabix` on the `PATH`.
+  `plantvirome polish contigs.fasta reads.fastq.gz --model MODEL` runs Medaka alone on any
+  FASTA (`--linear` for non-circular sequences; writes `polished.fasta` and `polish.tsv`). On two real SUP contigs (barcode01, about 2.8 kb), Racon changed
   2 and 17 positions relative to the units consensus, and Medaka then reverted almost all of
   them (0 and 2 differences left versus the units consensus): Racon's edits looked like
   errors, not corrections. That is two contigs and no truth set, so treat it as a hint:

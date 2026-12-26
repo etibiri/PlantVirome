@@ -21,6 +21,7 @@ from .steps import species as species_step
 from .steps import qc as qc_step
 from .steps import annotate as annotate_step
 from .steps import deletions as deletions_step
+from .steps import polish as polish_step
 from .steps import report as report_step
 from .slurm import submit as slurm_submit
 from .slurm import write_scripts
@@ -416,6 +417,19 @@ def deletions(
 ) -> None:
     """Find deleted (defective) molecules of circular genomes from split read alignments."""
     typer.echo(deletions_step.run_deletions(reads, refs, outdir, threads, min_del, min_reads, tol))
+
+
+@app.command()
+def polish(
+    contigs: Path = typer.Argument(..., exists=True, help="Sequences to polish (FASTA)."),
+    reads: Path = typer.Argument(..., exists=True, help="Reads (FASTQ, e.g. hostdeplete/reads.nonhost.fastq.gz)."),
+    model: str = typer.Option(..., help="Medaka model of the basecaller used (medaka tools list_models)."),
+    outdir: Path = typer.Option(Path("polish")),
+    threads: int = typer.Option(4, min=1),
+    circular: bool = typer.Option(True, "--circular/--linear", help="Pad circular genomes so the junction is polished."),
+) -> None:
+    """Polish sequences with Medaka (optional install: the medaka extra of plantvirome)."""
+    typer.echo(polish_step.run_polish(contigs, reads, model, outdir, threads, circular))
 
 
 @app.command("download-refs")

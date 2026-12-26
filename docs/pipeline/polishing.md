@@ -15,6 +15,10 @@ assemble:
 ## Outputs
 `assemble/contigs.prepolish.fasta` when polishing runs; final `contigs.fasta`. Medaka is optional and its test was skipped in the 0.1.2 release validation. Missing host-depleted reads cause polishing to be skipped.
 
+## Standalone Medaka
+
+Medaka is an optional install (it pulls PyTorch): `pip install "plantvirome[medaka]"`, or put `medaka_consensus`, `bgzip` and `tabix` from another environment on the `PATH`. `plantvirome polish CONTIGS READS --model MODEL` polishes any FASTA with reads, outside `assemble`. Sequences are treated as circular and padded as above; `--linear` runs Medaka on them unchanged. Outputs in `--outdir` (default `polish/`): `polished.fasta` and `polish.tsv` (`contig`, `length_in`, `length_out`, `changed`). A sequence Medaka does not return stays unchanged.
+
 ## Recommended practice
 Compare pre- and post-polish sequences, inspect indels in coding regions and junctions, and validate against truth sequences or orthogonal reads. More rounds do not necessarily improve accuracy. Preserve basecaller model and tool versions. Do not interpret changed bases as within-host variants without independent evidence.
 

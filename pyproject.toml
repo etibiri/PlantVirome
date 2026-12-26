@@ -19,6 +19,9 @@ Issues = "https://github.com/etibiri/PlantVirome/issues"
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]
+# Heavy (PyTorch): only for `plantvirome polish` and assemble.polish_medaka_model. Medaka also needs
+# bgzip and tabix (htslib) on the PATH, which pip does not provide.
+medaka = ["medaka>=2.0"]
 
 [project.scripts]
 plantvirome = "plantvirome.cli:app"
