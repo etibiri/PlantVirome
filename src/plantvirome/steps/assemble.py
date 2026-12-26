@@ -154,9 +154,10 @@ def subsample_fastq(src: Path, dest: Path, max_bases: int | None, seed: int) -> 
 
 
 def collapse_multimers(contigs: dict[str, str], cfg: Config, threads: int,
-                       work: Path) -> dict[str, tuple[str, float]]:
+                       work: Path) -> dict[str, tuple[str, float, bool]]:
     """Replace contigs made of >= min_copies tandem copies by their consensus unit.
-    Returns name -> (sequence, copies); copies is 0 for contigs left unchanged."""
+    Returns name -> (sequence, copies, multi); copies is 0 for contigs left unchanged, and `multi`
+    marks those with several tandem regions (a mosaic of concatemers: no single consensus unit)."""
     fa, tab = work / "flye_contigs.fa", work / "flye_contigs.tsv"
     fa.write_text("".join(f">{k}\n{v}\n" for k, v in contigs.items()))
     r = cfg.rca
@@ -169,9 +170,9 @@ def collapse_multimers(contigs: dict[str, str], cfg: Config, threads: int,
     for name, seq in contigs.items():
         regs = regions.get(name, [])
         if len(regs) == 1 and (regs[0]["end"] - regs[0]["start"]) / len(seq) >= r.min_read_cover:
-            out[name] = (regs[0]["seq"], regs[0]["copies"])
+            out[name] = (regs[0]["seq"], regs[0]["copies"], False)
         else:
-            out[name] = (seq, 0.0)
+            out[name] = (seq, 0.0, len(regs) > 1)
     return out
 
 
@@ -198,8 +199,8 @@ def viral_reads(cfg: Config, sampledir: Path, out: Path, threads: int) -> Path:
     return dest
 
 
-def flye_contigs(cfg: Config, sampledir: Path, out: Path, threads: int) -> list[tuple[str, float, bool, float]]:
-    """(sequence, coverage, circular, copies) per contig, longest first."""
+def flye_contigs(cfg: Config, sampledir: Path, out: Path, threads: int) -> list[tuple[str, float, bool, float, bool]]:
+    """(sequence, coverage, circular, copies, multi) per contig, longest first."""
     a = cfg.assemble
     if a.flye_reads == "viral":
         src = viral_reads(cfg, sampledir, out, threads)
@@ -221,13 +222,13 @@ def flye_contigs(cfg: Config, sampledir: Path, out: Path, threads: int) -> list[
             f = line.split("\t")
             info[f[0]] = (float(f[2]), f[3] == "Y")
     collapsed = collapse_multimers(asm, cfg, threads, out) if a.flye_collapse_multimers else \
-        {k: (v, 0.0) for k, v in asm.items()}
+        {k: (v, 0.0, False) for k, v in asm.items()}
     shutil.rmtree(flye)
     sub.unlink()
     if a.flye_reads == "viral":
         src.unlink()
-    rows = [(seq, info[k][0], info[k][1] or copies >= 2, copies)
-            for k, (seq, copies) in collapsed.items() if info[k][0] >= a.flye_min_coverage]
+    rows = [(seq, info[k][0], info[k][1] or copies >= 2, copies, multi)
+            for k, (seq, copies, multi) in collapsed.items() if info[k][0] >= a.flye_min_coverage]
     return sorted(rows, key=lambda r: -r[1])
 
 
@@ -286,8 +287,8 @@ def run_assemble(cfg: Config, sampledir: Path, threads: int, force: bool = False
     out = sampledir / "assemble"
     out.mkdir(parents=True, exist_ok=True)
     a = cfg.assemble
-    header = "contig\tlength\tcoverage\tcircular\tcirc_support\n"
-    contigs: list[tuple[str, float, bool, float]] = []   # sequence, coverage, circular, support
+    header = "contig\tlength\tcoverage\tcircular\tcirc_support\tmulti_tandem\n"
+    contigs: list[tuple[str, float, bool, float, bool]] = []   # sequence, coverage, circular, support, multi
     if a.method == "flye":
         contigs = flye_contigs(cfg, sampledir, out, threads)
     else:
@@ -295,7 +296,7 @@ def run_assemble(cfg: Config, sampledir: Path, threads: int, force: bool = False
         if len(units) < a.min_units:
             event("too few units; empty assembly", sample=sampledir.name, units=len(units))
         else:
-            contigs = [(seq, n, n >= a.circ_min_support, n)
+            contigs = [(seq, n, n >= a.circ_min_support, n, False)
                        for seq, n in cluster_units(units, a, threads, out)]
     if contigs and (a.polish_rounds or a.polish_medaka_model):
         src = sampledir / "hostdeplete" / "reads.nonhost.fastq.gz"
@@ -315,8 +316,8 @@ def run_assemble(cfg: Config, sampledir: Path, threads: int, force: bool = False
             event("polish done", sample=sampledir.name, rounds=a.polish_rounds, medaka=a.polish_medaka_model, contigs=len(contigs))
     with open(out / "contigs.fasta", "w") as fa, open(out / "contigs.tsv", "w") as tsv:
         tsv.write(header)
-        for i, (seq, cov, circ, support) in enumerate(contigs, 1):
+        for i, (seq, cov, circ, support, multi) in enumerate(contigs, 1):
             name = f"{sampledir.name}_c{i}"
             fa.write(f">{name}\n{seq}\n")
-            tsv.write(f"{name}\t{len(seq)}\t{cov:g}\t{circ}\t{support:g}\n")
+            tsv.write(f"{name}\t{len(seq)}\t{cov:g}\t{circ}\t{support:g}\t{multi}\n")
     event("assemble stats", sample=sampledir.name, contigs=len(contigs), method=a.method)

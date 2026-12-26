@@ -416,7 +416,7 @@ def test_assembly_empty_result_is_cacheable(
     assert (
         output / "contigs.tsv"
     ).read_text() == (
-        "contig\tlength\tcoverage\tcircular\tcirc_support\n"
+        "contig\tlength\tcoverage\tcircular\tcirc_support\tmulti_tandem\n"
     )
 
     assert decision(cfg, sample).hit

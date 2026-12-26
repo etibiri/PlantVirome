@@ -190,3 +190,14 @@ def test_medaka_polish_keeps_circle_and_does_not_degrade(tmp_path):
     out, = medaka_polish([truth], tmp_path / "r.fastq.gz", "r1041_e82_400bps_sup_v5.2.0", 2, tmp_path)
     assert abs(len(out) - len(truth)) <= 10
     assert _edits(tmp_path, truth, out) <= 10     # simulated errors are not Medaka's training distribution
+
+
+def test_collapse_marks_multi_tandem(tmp_path, monkeypatch):
+    from plantvirome.config import Config
+    from plantvirome.steps import assemble
+
+    row = "{}\trep{}\t5\t100\t{}\t{}\t20\t99\t5\t.\tACGT\n"   # name rep copies readlen start end unit id full starts cons
+    tab = row.format("one", 0, 1, 100) + row.format("two", 0, 1, 50) + row.format("two", 1, 40, 100)
+    monkeypatch.setattr(assemble, "run", lambda cmd, stdout=None: stdout.write_text(tab))
+    out = assemble.collapse_multimers({"one": "A" * 100, "two": "C" * 100, "none": "G" * 100}, Config(), 1, tmp_path)
+    assert [out[k][1:] for k in ("one", "two", "none")] == [(5.0, False), (0.0, True), (0.0, False)]
