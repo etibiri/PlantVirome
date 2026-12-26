@@ -67,7 +67,7 @@ def find_junctions(sam, lengths: dict[str, int], min_del: int = 200, tol: int = 
             if len(reads) >= min_reads:
                 span = (s - e) % n
                 out.append({"ref": ref, "ref_len": n, "end": e, "start": s, "deleted_bp": span,
-                            "kept_bp": n - span, "reads": len(reads), "junctions": j,
+                            "reads": len(reads), "junctions": j,
                             "read_fraction": len(reads) / len(mapped[ref])})
     return sorted(out, key=lambda r: -r["reads"])
 
@@ -81,7 +81,7 @@ def run_deletions(reads: Path, refs: Path, outdir: Path, threads: int = 4, min_d
     with open(sam) as fh:
         rows = find_junctions(fh, {k: len(v) for k, v in read_fasta(refs).items()}, min_del, tol, min_reads)
     sam.unlink()
-    cols = ["ref", "ref_len", "end", "start", "deleted_bp", "kept_bp", "reads", "junctions", "read_fraction"]
+    cols = ["ref", "ref_len", "end", "start", "deleted_bp", "reads", "junctions", "read_fraction"]
     with open(tsv, "w") as o:
         o.write("\t".join(cols) + "\n")
         for r in rows:

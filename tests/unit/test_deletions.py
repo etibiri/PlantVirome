@@ -14,5 +14,6 @@ def test_split_cigar_and_wrap():
     sam += [rec("d", 0, 1, "100M500D400M")]                            # same variant, one CIGAR D
     sam += [rec("w", 0, 601, "400M100S"), rec("w", 2048, 1, "400S100M")]   # plain wrap 1000 -> 0: no deletion
     (v,) = find_junctions(sam, L, min_reads=1)
-    assert (v["end"], v["start"], v["deleted_bp"], v["kept_bp"], v["reads"]) == (100, 600, 500, 500, 4)
+    assert (v["end"], v["start"], v["deleted_bp"], v["reads"]) == (100, 600, 500, 4)
+    assert "kept_bp" not in v
     assert find_junctions(sam, L, min_reads=5) == []
