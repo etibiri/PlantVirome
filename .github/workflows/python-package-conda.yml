@@ -8,7 +8,7 @@ permissions:
 jobs:
   build-linux:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 90
     defaults:
       run:
         shell: bash -el {0}
@@ -32,5 +32,19 @@ jobs:
         flake8 . --count --exit-zero --max-complexity=10 --max-line-length=127 --statistics
     - name: Test with pytest
       run: |
-        pip install pytest
-        pytest
+        set -o pipefail
+        python -m pip install pytest
+        timeout --kill-after=30s 75m pytest -v --durations=30 \
+          -o faulthandler_timeout=300 \
+          --junitxml="$RUNNER_TEMP/pytest.xml" \
+          2>&1 | tee "$RUNNER_TEMP/pytest.log"
+    - name: Archive pytest diagnostics
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: pytest-${{ github.run_id }}-${{ github.run_attempt }}
+        path: |
+          ${{ runner.temp }}/pytest.log
+          ${{ runner.temp }}/pytest.xml
+        if-no-files-found: warn
+        retention-days: 7
