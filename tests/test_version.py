@@ -1,5 +1,6 @@
 """Tests for PlantVirome version consistency and CLI."""
 
+import re
 from importlib.metadata import version
 
 import pytest
@@ -47,4 +48,6 @@ def test_cli_help_contains_version_option():
     result = runner.invoke(app, ["--help"])
 
     assert result.exit_code == 0
-    assert "--version" in result.output
+    # Rich can insert ANSI styling between the two hyphens.
+    help_text = re.sub(r"\x1b\[[0-9;:]*m", "", result.output)
+    assert re.search(r"(?<![\w-])--version(?![\w-])", help_text)
