@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="PlantVirome: circular genome, leaf and sequencing signal">
+ <rect x="3" y="3" width="122" height="122" rx="29" fill="#14532D"/>
+ <circle cx="64" cy="64" r="43" fill="none" stroke="#D1FAE5" stroke-width="5" stroke-dasharray="235 35" transform="rotate(-55 64 64)"/>
+ <path d="M39 79 C30 46 58 30 90 32 C94 65 76 91 45 88 Z" fill="#84CC16"/>
+ <path d="M39 91 Q58 64 79 45" stroke="#14532D" stroke-width="5" fill="none" stroke-linecap="round"/>
+ <path d="M23 101 H39 L46 94 L54 108 L62 97 L70 101 H105" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+ <circle cx="96" cy="37" r="5" fill="#10B981" stroke="#14532D" stroke-width="2"/>
+</svg>
