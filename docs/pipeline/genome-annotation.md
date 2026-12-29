@@ -18,7 +18,7 @@ ORFs spanning the linearization origin can be missed; non-ATG starts, splicing, 
 
 [Source code at e3ad327](https://github.com/etibiri/PlantVirome/blob/e3ad327/src/plantvirome/steps/annotate.py).
 
-This page describes the development snapshot `e3ad327`; thresholds are software defaults, not universally validated biological criteria.
+This page was originally written for snapshot `e3ad327`. Check the installed version for differences. Software defaults require independent scientific validation.
 
 ## Further reading
 

@@ -43,4 +43,4 @@ plantvirome report --outdir results
 
 Run this only when both samples have completed abundance analysis. If cohort contamination information is required in GenBank triage, regenerate GenBank outputs after diversity (see [Batch processing](batch-processing.md)).
 
-For available flags use `plantvirome run --help`. The development branch supports `plantvirome --version` and `-V`; use `plantvirome version` for stable 0.1.2.
+For available flags use `plantvirome run --help`. Use `plantvirome version` to check the installed release.

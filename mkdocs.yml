@@ -1,4 +1,3 @@
-# Reference configuration: merge with your existing mkdocs.yml.
 site_name: PlantVirome
 site_description: Virus-agnostic bioinformatics pipeline for RCA–Nanopore plant viromics.
 site_author: Ezechiel Tibiri
@@ -7,11 +6,14 @@ repo_name: etibiri/PlantVirome
 repo_url: https://github.com/etibiri/PlantVirome
 edit_uri: edit/main/docs/
 dev_addr: 127.0.0.1:8080
+hooks:
+  - hooks/docs_version.py
 theme:
   name: material
+  custom_dir: overrides
   language: en
   logo: assets/logo.svg
-  favicon: assets/favicon.png
+  favicon: assets/logo.svg
   font:
     text: Inter
     code: JetBrains Mono
@@ -124,3 +126,9 @@ nav:
       - Exit status and logs: reference/exit-status.md
       - Environment diagnostics: reference/doctor.md
       - Analysis provenance: reference/provenance.md
+
+  - Project:
+      - Upgrading to 0.1.3: project/upgrade.md
+      - Validation and limitations: project/evidence.md
+      - Citation: project/citation.md
+      - FAQ and contributions: project/support.md

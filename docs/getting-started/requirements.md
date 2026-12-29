@@ -2,13 +2,13 @@
 
 ## Platform and input data
 
-The Python package declares Python >=3.10. The development Conda environment selects Python 3.12. The stable release was tested on Linux x86_64 with Python 3.12.16 (74 passed, one optional Medaka test skipped). This is not a claim that every Python version or macOS architecture has been tested.
+PlantVirome 0.1.3 requires Python 3.10 or newer. The Conda environment selects Python 3.12. See [validation coverage](../project/evidence.md) for the tested environment.
 
 Inputs are basecalled Nanopore FASTQ or FASTQ.gz files, or a directory containing reads. Raw POD5/FAST5 files require basecalling upstream. Demultiplex samples before analysis. Host and nucleotide reference panels are supplied as FASTA files; use uncompressed FASTA for host references.
 
 ## External software
 
-The following versions are pinned in `environment.yml` on the 0.1.3 development branch. They describe the selected environment, not minimum supported versions.
+The following versions are pinned in `environment.yml` for 0.1.3. They describe the selected environment, not minimum supported versions.
 
 | Tool / Conda package | Version | Role |
 |---|---|---|

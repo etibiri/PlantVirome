@@ -1,6 +1,6 @@
 # Dependencies
 
-The development branch declares Python >=3.10 and uses Python 3.12 in `environment.yml`. The 0.1.2 release was tested on Linux x86_64 with Python 3.12.16 (74 passed, one optional Medaka test skipped). This is not a validation of every platform or version combination.
+PlantVirome 0.1.3 requires Python 3.10 or newer. The Conda environment selects Python 3.12. See [validation coverage](../project/evidence.md) for the tested environment.
 
 ## Python package metadata
 
@@ -13,10 +13,11 @@ The development branch declares Python >=3.10 and uses Python 3.12 in `environme
 | scipy | 1.11 |
 | pyrodigal-gv | 0.3 |
 | pytest (dev extra) | 8 |
+| medaka (optional extra) | 2.0 |
 
 Setuptools >=68 is the declared build backend requirement. `pip install plantvirome` does not install external executables.
 
-## External environment pins (development)
+## External environment pins (0.1.3)
 
 | Conda package | Version | Executable / use |
 |---|---|---|

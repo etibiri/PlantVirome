@@ -24,3 +24,20 @@
 .md-typeset a:focus-visible { outline:2px solid var(--md-accent-fg-color); outline-offset:3px; }
 @media(max-width:600px) { .md-typeset .pv-hero { grid-template-columns:1fr; } .md-typeset .pv-hero img { width:4.5rem; grid-row:1; } .md-typeset .pv-grid { grid-template-columns:1fr; } }
 @media(prefers-reduced-motion:reduce) { *,*::before,*::after { scroll-behavior:auto !important; } }
+
+/* Let long documentation titles wrap on narrow devices. */
+.md-typeset .pv-hero h1 { overflow-wrap:anywhere; }
+.md-typeset .pv-hero .pv-actions a:focus-visible { outline:3px solid #fff; outline-offset:3px; }
+@media(max-width:760px) {
+  .md-typeset .pv-hero { grid-template-columns:minmax(0,1fr); gap:.8rem; }
+  .md-typeset .pv-hero img { grid-row:1; width:4rem; height:auto; }
+  .md-typeset .pv-actions a { padding:.65rem .75rem; }
+}
+
+.md-source__repository .pv-doc-version {
+  display: block;
+  font-size: .6rem;
+  font-weight: 400;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+}

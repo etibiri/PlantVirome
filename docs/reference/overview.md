@@ -1,6 +1,6 @@
 # Technical reference
 
-This reference describes the development branch of PlantVirome (0.1.3.dev0). Stable 0.1.2 differs in global version flags and dependency declarations. Always record the installed version and source revision.
+This reference accompanies PlantVirome 0.1.3. Record the installed version and source revision.
 
 | Reference | Purpose |
 |---|---|

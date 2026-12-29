@@ -1,5 +1,8 @@
 # Installation
 
+!!! note "Release availability"
+    The tagged checkout and PyPI examples apply once version 0.1.3 is published on each service. Check [GitHub releases](https://github.com/etibiri/PlantVirome/releases) and [PyPI](https://pypi.org/project/plantvirome/) for availability.
+
 PlantVirome consists of a Python package and external bioinformatics executables. Installing the Python package alone is insufficient for a complete analysis.
 
 ## Recommended: install from a tagged source release
@@ -9,21 +12,12 @@ Install Miniforge or another Conda distribution with Mamba available, then run:
 ```bash
 git clone https://github.com/etibiri/PlantVirome.git
 cd PlantVirome
-git checkout --detach v0.1.2
+git checkout --detach v0.1.3
 mamba env create -f environment.yml
 conda activate plantvirome
 ```
 
-The environment installs external tools and the Python package in editable mode. Keep the checkout in place. The stable environment declares Flye 2.9.7; other tools may resolve to different versions over time.
-
-!!! tip "Avoid user-site contamination"
-    For the stable release, isolate Python from packages installed under `~/.local`:
-
-    ```bash
-    conda env config vars set -n plantvirome PYTHONNOUSERSITE=1
-    conda deactivate
-    conda activate plantvirome
-    ```
+The environment installs external tools and the Python package in editable mode. Keep the checkout in place. The environment sets `PYTHONNOUSERSITE=1` to isolate the installation from user packages.
 
 ## Install the published Python package
 
@@ -33,7 +27,7 @@ If you already have the external tools, use a dedicated environment:
 conda create -n plantvirome-pypi python=3.12 pip -y
 conda env config vars set -n plantvirome-pypi PYTHONNOUSERSITE=1
 conda activate plantvirome-pypi
-python -m pip install plantvirome==0.1.2
+python -m pip install plantvirome==0.1.3
 ```
 
 Install the external tools listed in [Requirements](requirements.md) before running a workflow. See [PyPI](https://pypi.org/project/plantvirome/) for released distributions.
@@ -41,7 +35,7 @@ Install the external tools listed in [Requirements](requirements.md) before runn
 ## Development installation
 
 ```bash
-git clone --branch develop/v0.1.3 https://github.com/etibiri/PlantVirome.git PlantVirome-dev
+git clone --branch main https://github.com/etibiri/PlantVirome.git PlantVirome-dev
 cd PlantVirome-dev
 mamba env create -n plantvirome-dev -f environment.yml
 conda activate plantvirome-dev
@@ -49,7 +43,7 @@ python -m pip install -e '.[dev]'
 python -m pytest tests/ -v -ra
 ```
 
-The development branch fixes the external tool versions and declares `PYTHONNOUSERSITE=1`. Use the commit hash to identify the exact source revision; a branch name alone is mutable.
+The environment file pins external tools and sets `PYTHONNOUSERSITE=1`. Record the exact commit for any development checkout.
 
 ## Containers
 
@@ -82,9 +76,9 @@ python -m pip check
 ls -lh "$(plantvirome presets)"
 ```
 
-For the stable release, expect `0.1.2` and three YAML presets: `default.yaml`, `begomovirus.yaml`, `slurm.yaml`.
+For version 0.1.3, expect `0.1.3` and three YAML presets: `default.yaml`, `begomovirus.yaml`, `slurm.yaml`.
 
-!!! note "Development CLI"
-    On `0.1.3.dev0`, `plantvirome --version` and `plantvirome -V` are also available. They are not supported by `0.1.2`.
+!!! note "Version flags"
+    Version 0.1.3 also accepts `plantvirome --version` and `plantvirome -V`.
 
 Continue to [Requirements](requirements.md) and [Databases](databases.md).

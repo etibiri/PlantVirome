@@ -2,8 +2,8 @@
 
 PlantVirome is an open-source, virus-agnostic pipeline for reconstructing and characterizing plant viral genomes from rolling-circle amplification (RCA) and Nanopore sequencing data. Host references, databases and virus-specific thresholds are configured in YAML rather than embedded in the algorithms.
 
-!!! info "Release and development versions"
-    The stable release is **0.1.2**. This documentation is maintained on the **0.1.3** development branch (`0.1.3.dev0`). Commands in this guide use the `plantvirome version` subcommand, available in both versions. The global `--version` and `-V` flags are development additions.
+!!! info "Version 0.1.3"
+    This guide covers 0.1.3. Check your installed version with `plantvirome version`. See the [upgrade notes](../project/upgrade.md) for differences from 0.1.2.
 
 ## Choose your starting point
 

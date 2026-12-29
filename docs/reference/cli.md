@@ -7,7 +7,7 @@ plantvirome --help
 plantvirome COMMAND --help
 ```
 
-Global options precede the command. `--version` and `-V` are development features, not available in stable 0.1.2. `version` works in both.
+Global options precede the command. In 0.1.3, `--version`, `-V` and the `version` subcommand report the installed version.
 
 Canonical step order: qc → hostdeplete → rca → assemble → classify → species → satellite → abundance → diversity → genbank → variety.
 

@@ -1,6 +1,6 @@
 # User guide
 
-This guide describes operational use of PlantVirome on basecalled, demultiplexed RCA–Nanopore reads. It follows the development snapshot `3975ae9` (`0.1.3.dev0`); the stable release is `0.1.2`. Check `plantvirome version` and the local subcommand help before applying examples to another release.
+This guide describes operational use of PlantVirome on basecalled, demultiplexed RCA–Nanopore reads. This edition covers 0.1.3. Check `plantvirome version` and the local subcommand help before applying examples to another release.
 
 ## Choose your workflow
 

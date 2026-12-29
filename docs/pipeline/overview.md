@@ -43,4 +43,4 @@ The arrows represent data dependencies, not necessarily scheduling order. Flye v
 
 ## Implementation reference
 
-This page describes the development snapshot `e3ad327`; thresholds are software defaults, not universally validated biological criteria.
+This page was originally written for snapshot `e3ad327`. Check the installed version for differences. Software defaults require independent scientific validation.

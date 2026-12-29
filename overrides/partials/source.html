@@ -1,0 +1,10 @@
+{# Display the version covered by this site, independently of GitHub releases. #}
+<a class="md-source" href="{{ config.repo_url | e }}" title="{{ config.repo_name | e }} on GitHub">
+  <div class="md-source__icon md-icon" aria-hidden="true">
+    {% include ".icons/" ~ config.theme.icon.repo ~ ".svg" %}
+  </div>
+  <div class="md-source__repository">
+    {{ config.repo_name | e }}
+    <span class="pv-doc-version">Docs v{{ config.extra.docs_version | e }}</span>
+  </div>
+</a>
