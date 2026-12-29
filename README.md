@@ -1,11 +1,11 @@
-# plantvirome
+# PlantVirome
 
 Virus-agnostic pipeline for **RCA (rolling-circle amplification) + Nanopore** plant virome data.
 From basecalled reads to circular virus genomes, taxonomy, diversity indices and
 GenBank-ready files. Nothing in the code is tied to a host or a virus: hosts, databases and
 virus-specific parameters (genome size range, origin motif, species threshold) live in YAML.
 
-**Contents:** [Quick start](#quick-start) · [Install](#install) · [Run](#run) · [Configuration](#configuration) · [What each step does](#what-each-step-does-and-what-to-watch) · [Validation on real data](#validation-on-real-data) · [Tests](#tests) · [Status](#status)
+**Contents:** [Quick start](#quick-start) · [Install](#install) · [Run](#run) · [Configuration](#configuration) · [What each step does](#what-each-step-does-and-what-to-watch) · [Validation on real data](#validation-on-real-data) · [Tests](#tests) · [Status](#status) · [Citation](#citation) · [Changelog](CHANGELOG.md)
 
 ## Quick start
 
@@ -396,6 +396,12 @@ gives full genomes for cassava (RCA) but almost none for the sweetpotato WGA set
 never submitted), nor by building the Apptainer image. The Docker image builds and passes the test suite.
 macOS: every conda tool has osx-64 and osx-arm64 packages on bioconda, but `environment.yml` has not
 been installed on a Mac.
+
+## Citation
+
+Please cite the version of PlantVirome used in your analysis. For an untagged build, include the full Git commit SHA so readers can identify the exact revision.
+
+[Software citation metadata](CITATION.cff) · [Documentation](https://etibiri.github.io/PlantVirome/)
 
 ## License
 

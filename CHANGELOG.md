@@ -8,6 +8,7 @@ The format is based on Keep a Changelog, and this project follows Semantic Versi
 
 ### Added
 
+- Machine-readable software citation in `CITATION.cff`, including the author’s ORCID.
 - Standard `--version` and `-V` command-line options.
 - Automated tests for package version consistency.
 - Automated tests for CLI version commands.
@@ -17,6 +18,7 @@ The format is based on Keep a Changelog, and this project follows Semantic Versi
 
 ### Changed
 
+- GitHub Actions now records pytest logs, test durations and JUnit results for troubleshooting.
 - The cache key of `species`, `satellite`, `abundance` and `variety` no longer includes the thread count: their results do not depend on it, so `submit` (per-step threads) and `run` (global threads) share one cache. Other steps keep threads in their key. Cached `species` results are recomputed once.
 - Steps served from the cache (qc, hostdeplete, rca, assemble, classify, species) now log `<step> skipped (done)`, like the other steps; they were silent.
 - `diversity` now logs which samples without any vOTU are left out of beta diversity and PCoA.
@@ -92,7 +94,7 @@ The format is based on Keep a Changelog, and this project follows Semantic Versi
 
 - Initial tagged release.
 
-[Unreleased]: https://github.com/etibiri/PlantVirome/compare/v0.1.2...develop/v0.1.3
+[Unreleased]: https://github.com/etibiri/PlantVirome/compare/v0.1.2...release/v0.1.3
 [0.1.2]: https://github.com/etibiri/PlantVirome/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/etibiri/PlantVirome/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/etibiri/PlantVirome/releases/tag/v0.1.0
