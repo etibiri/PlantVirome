@@ -4,7 +4,7 @@ All notable changes to PlantVirome will be documented in this file.
 
 The format is based on Keep a Changelog, and this project follows Semantic Versioning.
 
-## [Unreleased] — 0.1.3
+## [0.1.3]
 
 ### Release highlights
 
@@ -118,7 +118,7 @@ build, include the full commit identifier.
 
 - Initial tagged release.
 
-[Unreleased]: https://github.com/etibiri/PlantVirome/compare/v0.1.2...release/v0.1.3
+[0.1.3]: https://github.com/etibiri/PlantVirome/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/etibiri/PlantVirome/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/etibiri/PlantVirome/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/etibiri/PlantVirome/releases/tag/v0.1.0
