@@ -6,6 +6,34 @@ The format is based on Keep a Changelog, and this project follows Semantic Versi
 
 ## [Unreleased] — 0.1.3
 
+### Release highlights
+
+PlantVirome 0.1.3 records the commands and file fingerprints behind each step.
+When a run stops early, the transactional cache separates incomplete outputs
+from completed results. The new diagnostics help identify configuration and
+dependency problems before a run starts.
+
+### Upgrading from 0.1.2
+
+- Existing scripts can continue to use `plantvirome version`.
+- Cached `species` results are recomputed once after the upgrade.
+- `assemble/contigs.tsv` includes a new `multi_tandem` column. Readers that
+  expect a fixed number of columns may need an update.
+- Medaka remains optional.
+
+### Validation and limitations
+
+The [candidate test run](https://github.com/etibiri/PlantVirome/actions/runs/52420799562)
+at commit `35dcf64` recorded 1,126 passes and two skips. The skipped tests
+covered Medaka polishing and the real-data dual-origin comparison. This run
+does not establish performance on a production Slurm cluster or validate
+the distributions uploaded to PyPI.
+
+### Citation
+
+Use [CITATION.cff](CITATION.cff) to cite the software. For an untagged
+build, include the full commit identifier.
+
 ### Added
 
 - Machine-readable software citation in `CITATION.cff`, including the author’s ORCID.
@@ -24,10 +52,6 @@ The format is based on Keep a Changelog, and this project follows Semantic Versi
 - `diversity` now logs which samples without any vOTU are left out of beta diversity and PCoA.
 - Updated command-line help messages.
 - Pinned candidate bioinformatics dependency versions to improve reproducibility.
-
-### Compatibility
-
-- The existing `plantvirome version` command remains supported.
 
 ### Fixed
 
