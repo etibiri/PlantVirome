@@ -40,6 +40,6 @@ Rolling circle amplification (RCA) enriches a subset of molecules in a sample. R
 
 ## Citation and license
 
-Cite **Ezechiel B. Tibiri, PlantVirome**, with the version used in your study. Include the full commit for an untagged build. See the [citation guide](https://etibiri.github.io/PlantVirome/project/citation/) and [CITATION.cff](https://github.com/etibiri/PlantVirome/blob/main/CITATION.cff).
+Cite **PlantVirome** (Ezechiel Bionimian Tibiri, Merveille Koissi Savi, Christine Tranchant-Dubreuil, and Fidèle Tiendrébéogo) and specify the version used in your study. Include the full commit for an untagged build. See the [citation guide](https://etibiri.github.io/PlantVirome/project/citation/) and [CITATION.cff](https://github.com/etibiri/PlantVirome/blob/main/CITATION.cff).
 
-[Author ORCID](https://orcid.org/0000-0002-0417-1961) · [MIT license](https://github.com/etibiri/PlantVirome/blob/main/LICENSE) · [Contributing](https://etibiri.github.io/PlantVirome/project/support/)
+[Ezechiel Bionimian Tibiri’s ORCID](https://orcid.org/0000-0002-0417-1961) · [MIT license](https://github.com/etibiri/PlantVirome/blob/main/LICENSE) · [Contributing](https://etibiri.github.io/PlantVirome/project/support/)

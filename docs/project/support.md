@@ -32,4 +32,4 @@ Review the preview at the address printed by MkDocs. Check headings, navigation,
 
 ## Project
 
-Maintained by [Ezechiel B. Tibiri](https://orcid.org/0000-0002-0417-1961). PlantVirome is distributed under the [MIT license](https://github.com/etibiri/PlantVirome/blob/main/LICENSE).
+Maintained by [Ezechiel Bionimian Tibiri](https://orcid.org/0000-0002-0417-1961). PlantVirome is distributed under the [MIT license](https://github.com/etibiri/PlantVirome/blob/main/LICENSE).

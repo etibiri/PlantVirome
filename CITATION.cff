@@ -5,8 +5,18 @@ title: PlantVirome
 version: "0.1.3"
 authors:
   - family-names: Tibiri
-    given-names: Ezechiel B.
+    given-names: Ezechiel Bionimian
+    affiliation: "Laboratoire de Virologie et de Biotechnologie Végétale, INERA, CNRST, Ouagadougou, Burkina Faso / Central and West African Virus Epidemiology (WAVE), Université Félix Houphouët-Boigny, Bingerville, Côte d’Ivoire"
     orcid: "https://orcid.org/0000-0002-0417-1961"
     email: "ezechiel.tibiri@wave-center.org"
+  - family-names: Savi
+    given-names: Merveille Koissi
+    affiliation: "Central and West African Virus Epidemiology (WAVE), Université Félix Houphouët-Boigny, Bingerville, Côte d’Ivoire"
+  - family-names: Tranchant-Dubreuil
+    given-names: Christine
+    affiliation: "DIADE, University of Montpellier, CIRAD, IRD, Montpellier, France / French Institute of Bioinformatics (IFB) – South Green Bioinformatics Platform, Bioversity, CIRAD, INRAE, IRD, Montpellier, France"
+  - family-names: Tiendrébéogo
+    given-names: Fidèle
+    affiliation: "Laboratoire de Virologie et de Biotechnologie Végétale, INERA, CNRST, Ouagadougou, Burkina Faso / Central and West African Virus Epidemiology (WAVE), Université Félix Houphouët-Boigny, Bingerville, Côte d’Ivoire"
 repository-code: "https://github.com/etibiri/PlantVirome"
 license: MIT

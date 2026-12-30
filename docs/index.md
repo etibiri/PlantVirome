@@ -51,7 +51,7 @@ PlantVirome is designed around RCA-enriched long-read datasets. It is not an unb
 
 ## Project information
 
-Developed by [Ezechiel B. Tibiri](https://orcid.org/0000-0002-0417-1961). Distributed under the MIT License.
+PlantVirome was developed by Ezechiel Bionimian Tibiri, Merveille Koissi Savi, Christine Tranchant-Dubreuil, and Fidèle Tiendrébéogo. See the [software citation](project/citation.md). Distributed under the MIT License.
 
 When citing PlantVirome, report the software version and, for untagged builds, the full Git commit SHA. The repository includes machine-readable citation metadata in `CITATION.cff` for version 0.1.3.
 

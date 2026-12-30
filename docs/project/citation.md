@@ -4,15 +4,15 @@ Use the version that produced the reported results. For untagged builds include 
 
 ## Software citation
 
-Tibiri, Ezechiel B. *PlantVirome* (version 0.1.3) [Computer software]. [GitHub](https://github.com/etibiri/PlantVirome).
+Ezechiel Bionimian Tibiri, Merveille Koissi Savi, Christine Tranchant-Dubreuil, and Fidèle Tiendrébéogo. *PlantVirome* (version 0.1.3) [Computer software]. [GitHub](https://github.com/etibiri/PlantVirome).
 
-[Author ORCID](https://orcid.org/0000-0002-0417-1961) · [Machine-readable citation](https://github.com/etibiri/PlantVirome/blob/main/CITATION.cff)
+[Ezechiel Bionimian Tibiri’s ORCID](https://orcid.org/0000-0002-0417-1961) · [Machine-readable citation](https://github.com/etibiri/PlantVirome/blob/main/CITATION.cff)
 
 ## BibTeX
 
 ```bibtex
 @misc{tibiri_plantvirome_013,
-  author = {Tibiri, Ezechiel B.},
+  author = {Tibiri, Ezechiel Bionimian and Savi, Merveille Koissi and Tranchant-Dubreuil, Christine and Tiendrébéogo, Fidèle},
   title = {{PlantVirome}},
   howpublished = {Computer software, version 0.1.3},
   url = {https://github.com/etibiri/PlantVirome}

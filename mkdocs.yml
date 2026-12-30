@@ -1,6 +1,6 @@
 site_name: PlantVirome
 site_description: Virus-agnostic bioinformatics pipeline for RCA–Nanopore plant viromics.
-site_author: Ezechiel Tibiri
+site_author: Ezechiel Bionimian Tibiri, Merveille Koissi Savi, Christine Tranchant-Dubreuil, and Fidèle Tiendrébéogo
 site_url: https://etibiri.github.io/PlantVirome/
 repo_name: etibiri/PlantVirome
 repo_url: https://github.com/etibiri/PlantVirome
